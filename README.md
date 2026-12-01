@@ -1,6 +1,6 @@
 # Caretta: Open-Source ROS 2 Robot Kit
 
-Caretta is an open-source ROS 2 robot kit for indoor robotics.
+Caretta is an open-source ROS 2 robot kit for indoor robotics. It comes with a complete Gazebo simulation, including SLAM and Nav2, so you can start without any hardware.
 
 <p align="center">
   <a href="https://fieldstackrobotics.com/caretta"><img src="https://img.shields.io/badge/Website-0F766E?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website"></a>&nbsp;&nbsp;&nbsp;

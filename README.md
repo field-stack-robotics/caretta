@@ -73,7 +73,7 @@ Then download the simulation repo:
 git clone -b humble https://github.com/field-stack-robotics/caretta_simulator.git
 ```
 
-<img src="docs/media/terminal/clone-simulator.png" alt="Terminal: git clone output" width="100%">
+<img src="docs/media/terminal/clone-simulator-v2.png" alt="Terminal: git clone output" width="100%">
 
 ### 1.2 Build the workspace
 
@@ -97,7 +97,7 @@ Now, build the packages:
 colcon build
 ```
 
-<img src="docs/media/terminal/colcon-build.png" alt="Terminal: colcon build output" width="100%">
+<img src="docs/media/terminal/colcon-build-v2.png" alt="Terminal: colcon build output" width="100%">
 
 Finally, source the workspace so ROS 2 can find the packages:
 
@@ -118,7 +118,7 @@ Start Gazebo and RViz with the house world:
 ros2 launch caretta_gazebo gazebo.launch.py rviz:=true world:=caretta_house
 ```
 
-<img src="docs/media/terminal/launch-gazebo.png" alt="Terminal: Gazebo launch output" width="100%">
+<img src="docs/media/terminal/launch-gazebo-v2.png" alt="Terminal: Gazebo launch output" width="100%">
 
 You can also try the other worlds, `caretta_office` and `caretta_outdoor`. Without `world:=` you get an empty world.
 
@@ -179,7 +179,7 @@ source ~/caretta_ws/install/setup.bash
 ros2 launch caretta_navigation slam.launch.py use_sim_time:=true
 ```
 
-<img src="docs/media/terminal/slam.png" alt="Terminal: SLAM launch output" width="100%">
+<img src="docs/media/terminal/slam-v2.png" alt="Terminal: SLAM launch output" width="100%">
 
 Open a third terminal and drive slowly through every room:
 
@@ -204,7 +204,7 @@ ros2 run nav2_map_server map_saver_cli -f my_map \
   --ros-args -p use_sim_time:=true
 ```
 
-<img src="docs/media/terminal/save-map.png" alt="Terminal: map saver output" width="100%">
+<img src="docs/media/terminal/save-map-v2.png" alt="Terminal: map saver output" width="100%">
 
 You now have two files:
 
@@ -233,7 +233,7 @@ ros2 launch caretta_navigation navigation.launch.py use_sim_time:=true \
   map:=$HOME/caretta_ws/my_map.yaml
 ```
 
-<img src="docs/media/terminal/navigation.png" alt="Terminal: Nav2 launch output" width="100%">
+<img src="docs/media/terminal/navigation-v2.png" alt="Terminal: Nav2 launch output" width="100%">
 
 No map yet? Leave out `map:=...` to use the house map that comes with the repo.
 
@@ -241,7 +241,7 @@ No map yet? Leave out `map:=...` to use the house map that comes with the repo.
 
 In RViz, click **2D Goal Pose**, then click on the map where Caretta should go and drag to set the direction.
 
-<img src="docs/media/terminal/send-goal.png" alt="Terminal: Nav2 goal output" width="100%">
+<img src="docs/media/terminal/send-goal-v2.png" alt="Terminal: Nav2 goal output" width="100%">
 
 > [!NOTE]
 > The keyboard always wins. Start the teleop to take over at any time.

@@ -1,8 +1,10 @@
-# Caretta
+# Caretta: Open-Source ROS 2 Robot Kit
 
-Caretta is our first robot: a small, open source indoor robot that runs ROS 2.
+Caretta is an open-source ROS 2 robot kit for indoor robotics.
 
-<p align="center"><img src="docs/media/caretta.png" alt="Caretta in RViz" width="520"></p>
+**[Website](https://fieldstackrobotics.com/caretta) · [Try it in simulation](https://fieldstackrobotics.com/try) · [Kit early access](https://fieldstackrobotics.com/caretta) · [Discord](https://discord.gg/NCBbzgu32)**
+
+<p align="center"><img src="docs/media/caretta-open-source-ros2-robot-kit.png" alt="Caretta, an open-source ROS 2 robot kit with two wheels, a 2D LiDAR and an e-stop button" width="640"></p>
 
 | Part | Purpose |
 |---|---|
@@ -16,7 +18,7 @@ Caretta is our first robot: a small, open source indoor robot that runs ROS 2.
 ## 1. Install
 
 Install Caretta on your computer, then drive, map and navigate in Gazebo, step by step.
-The same guide is on our website: [Try Caretta](https://fieldstackrobotics.com/try.html).
+The same guide is on our website: [Try Caretta](https://fieldstackrobotics.com/try).
 
 **Requirements:**
 

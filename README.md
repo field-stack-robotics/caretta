@@ -12,7 +12,7 @@ Caretta is an open-source ROS 2 robot kit for indoor robotics.
 <table><tr><td>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/caretta-open-source-ros2-robot-kit-banner-dark-v4.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/caretta-open-source-ros2-robot-kit-banner-dark-v5.png">
   <img src="docs/media/caretta-open-source-ros2-robot-kit-banner.png" alt="Caretta, an open-source ROS 2 robot kit with two wheels, a 2D LiDAR and an e-stop button" width="100%">
 </picture>
 

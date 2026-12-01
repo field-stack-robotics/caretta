@@ -3,10 +3,10 @@
 Caretta is an open-source ROS 2 robot kit for indoor robotics.
 
 <p>
-  <a href="https://fieldstackrobotics.com/caretta"><img src="https://img.shields.io/badge/Website-fieldstackrobotics.com-0F766E?style=for-the-badge" alt="Website"></a>
-  <a href="https://discord.gg/NCBbzgu32"><img src="https://img.shields.io/badge/Discord-Join_the_server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
-  <a href="https://www.youtube.com/@FieldStackRobotics"><img src="https://img.shields.io/badge/YouTube-Watch_the_build-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube"></a>
-  <a href="https://fieldstackrobotics.com/try"><img src="https://img.shields.io/badge/Try_it-In_simulation-F2A93B?style=for-the-badge&logo=ros&logoColor=white" alt="Try it in simulation"></a>
+  <a href="https://fieldstackrobotics.com/caretta"><img src="https://img.shields.io/badge/Website-0F766E?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website"></a>
+  <a href="https://discord.gg/NCBbzgu32"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
+  <a href="https://www.youtube.com/@FieldStackRobotics"><img src="https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube"></a>
+  <a href="https://fieldstackrobotics.com/try"><img src="https://img.shields.io/badge/Try_it-F2A93B?style=for-the-badge&logo=ros&logoColor=white" alt="Try it in simulation"></a>
 </p>
 
 <table><tr><td>

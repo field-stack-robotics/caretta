@@ -1,6 +1,6 @@
 # Caretta: Open-Source ROS 2 Robot Kit
 
-Caretta is an open-source ROS 2 robot kit for indoor robotics. It comes with a complete Gazebo simulation, including SLAM and Nav2, so you can start without any hardware.
+Caretta is an open-source ROS 2 robot kit for indoor robotics.
 
 <p align="center">
   <a href="https://fieldstackrobotics.com/caretta"><img src="https://img.shields.io/badge/Website-0F766E?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website"></a>&nbsp;&nbsp;&nbsp;
@@ -73,7 +73,20 @@ Then download the simulation repo:
 git clone -b humble https://github.com/field-stack-robotics/caretta_simulator.git
 ```
 
-<img src="docs/media/terminal/clone-simulator-v2.png" alt="Terminal: git clone output" width="100%">
+<details>
+<summary>Terminal output</summary>
+
+```console
+user@ubuntu:~/caretta_ws/src$ git clone -b humble https://github.com/field-stack-robotics/caretta_simulator.git
+Cloning into 'caretta_simulator'...
+remote: Enumerating objects: 97, done.
+remote: Counting objects: 100% (97/97), done.
+remote: Compressing objects: 100% (53/53), done.
+Receiving objects: 100% (97/97), 169.23 KiB | 1.45 MiB/s, done.
+Resolving deltas: 100% (38/38), done.
+```
+
+</details>
 
 ### 1.2 Build the workspace
 
@@ -97,7 +110,30 @@ Now, build the packages:
 colcon build
 ```
 
-<img src="docs/media/terminal/colcon-build-v2.png" alt="Terminal: colcon build output" width="100%">
+<details>
+<summary>Terminal output</summary>
+
+```console
+user@ubuntu:~/caretta_ws$ colcon build
+Starting >>> caretta_control
+Starting >>> caretta_description
+Starting >>> caretta_localization
+Starting >>> caretta_rviz_plugins
+Starting >>> caretta_navigation
+Finished <<< caretta_control [1.00s]
+Finished <<< caretta_navigation [1.01s]
+Finished <<< caretta_localization [1.03s]
+Finished <<< caretta_description [1.05s]
+Starting >>> caretta_gazebo
+Finished <<< caretta_gazebo [0.71s]
+Finished <<< caretta_rviz_plugins [16.7s]
+Starting >>> caretta_navigation_outdoor
+Finished <<< caretta_navigation_outdoor [1.06s]
+
+Summary: 7 packages finished [18.1s]
+```
+
+</details>
 
 Finally, source the workspace so ROS 2 can find the packages:
 
@@ -118,7 +154,27 @@ Start Gazebo and RViz with the house world:
 ros2 launch caretta_gazebo gazebo.launch.py rviz:=true world:=caretta_house
 ```
 
-<img src="docs/media/terminal/launch-gazebo-v2.png" alt="Terminal: Gazebo launch output" width="100%">
+<details>
+<summary>Terminal output</summary>
+
+```console
+user@ubuntu:~/caretta_ws$ ros2 launch caretta_gazebo gazebo.launch.py rviz:=true world:=caretta_house
+[INFO] [ign gazebo-1]: process started
+[INFO] [robot_state_publisher-2]: process started
+[INFO] [parameter_bridge-3]: process started
+[INFO] [image_bridge-4]: process started
+[INFO] [rviz2-5]: process started
+[INFO] [ekf_node-6]: process started
+...
+[create-7] [INFO] [ros_gz_sim]: Requested creation of entity.
+[create-7] [INFO] [ros_gz_sim]: OK creation of entity.
+[INFO] [twist_mux-9]: process started
+[ign gazebo-1] [INFO] [gz_ros2_control]: System Successfully configured!
+[spawner-8] [INFO] [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+[spawner-8] [INFO] [spawner_joint_state_broadcaster]: Configured and activated diff_drive_controller
+```
+
+</details>
 
 You can also try the other worlds, `caretta_office` and `caretta_outdoor`. Without `world:=` you get an empty world.
 
@@ -179,7 +235,18 @@ source ~/caretta_ws/install/setup.bash
 ros2 launch caretta_navigation slam.launch.py use_sim_time:=true
 ```
 
-<img src="docs/media/terminal/slam-v2.png" alt="Terminal: SLAM launch output" width="100%">
+<details>
+<summary>Terminal output</summary>
+
+```console
+user@ubuntu:~$ ros2 launch caretta_navigation slam.launch.py use_sim_time:=true
+[INFO] [async_slam_toolbox_node-1]: process started
+[INFO] [rviz2-2]: process started
+[async_slam_toolbox_node-1] [INFO] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-1] Registering sensor: [Custom Described Lidar]
+```
+
+</details>
 
 Open a third terminal and drive slowly through every room:
 
@@ -204,7 +271,19 @@ ros2 run nav2_map_server map_saver_cli -f my_map \
   --ros-args -p use_sim_time:=true
 ```
 
-<img src="docs/media/terminal/save-map-v2.png" alt="Terminal: map saver output" width="100%">
+<details>
+<summary>Terminal output</summary>
+
+```console
+user@ubuntu:~/caretta_ws$ ros2 run nav2_map_server map_saver_cli -f my_map --ros-args -p use_sim_time:=true
+[INFO] [map_saver]: Saving map from 'map' topic to 'my_map' file
+[INFO] [map_io]: Received a 160 X 120 map @ 0.05 m/pix
+[INFO] [map_io]: Writing map occupancy data to my_map.pgm
+[INFO] [map_io]: Writing map metadata to my_map.yaml
+[INFO] [map_saver]: Map saved successfully
+```
+
+</details>
 
 You now have two files:
 
@@ -233,7 +312,23 @@ ros2 launch caretta_navigation navigation.launch.py use_sim_time:=true \
   map:=$HOME/caretta_ws/my_map.yaml
 ```
 
-<img src="docs/media/terminal/navigation-v2.png" alt="Terminal: Nav2 launch output" width="100%">
+<details>
+<summary>Terminal output</summary>
+
+```console
+user@ubuntu:~$ ros2 launch caretta_navigation navigation.launch.py use_sim_time:=true map:=$HOME/caretta_ws/my_map.yaml
+[INFO] [map_server-1]: process started
+[INFO] [amcl-2]: process started
+[INFO] [controller_server-4]: process started
+[INFO] [planner_server-6]: process started
+[INFO] [bt_navigator-8]: process started
+[INFO] [rviz2-12]: process started
+...
+[lifecycle_manager-3] [INFO] [lifecycle_manager_localization]: Managed nodes are active
+[lifecycle_manager-11] [INFO] [lifecycle_manager_navigation]: Managed nodes are active
+```
+
+</details>
 
 No map yet? Leave out `map:=...` to use the house map that comes with the repo.
 
@@ -241,7 +336,17 @@ No map yet? Leave out `map:=...` to use the house map that comes with the repo.
 
 In RViz, click **2D Goal Pose**, then click on the map where Caretta should go and drag to set the direction.
 
-<img src="docs/media/terminal/send-goal-v2.png" alt="Terminal: Nav2 goal output" width="100%">
+<details>
+<summary>Terminal output</summary>
+
+```console
+[bt_navigator-8] [INFO] [bt_navigator]: Begin navigating from current location (-0.00, -0.00) to (2.00, 1.20)
+[controller_server-4] [INFO] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-4] [INFO] [controller_server]: Reached the goal!
+[bt_navigator-8] [INFO] [bt_navigator]: Goal succeeded
+```
+
+</details>
 
 > [!NOTE]
 > The keyboard always wins. Start the teleop to take over at any time.

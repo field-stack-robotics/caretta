@@ -1,0 +1,56 @@
+<?xml version="1.0" ?>
+<!-- DFRobot DFR0205 buck converter (5 A, 3.6-25 V in), 50 x 46 x 20 mm, on 4x M3 standoffs.
+     Link origin = PCB underside, board centre; x along the 50 mm side (input terminal at -x). -->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:macro name="power_module" params="robot_name parent xyz rpy:='0 0 0' standoff:=0.005">
+
+    <link name="${robot_name}_power_module">
+        <inertial>
+            <!-- ~25 g (estimate), box 50 x 46 x 20 mm -->
+            <origin xyz="0 0 0.008" rpy="0 0 0"/>
+            <mass value="0.025"/>
+            <inertia ixx="5.24e-06" ixy="0" ixz="0" iyy="6.04e-06" iyz="0" izz="9.62e-06"/>
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://caretta_description/urdf/meshes/dfr0205.stl"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_power_pcb"/>
+        </visual>
+    </link>
+
+    <joint name="${robot_name}_power_module_joint" type="fixed">
+        <origin xyz="${xyz}" rpy="${rpy}"/>
+        <parent link="${parent}"/>
+        <child link="${robot_name}_power_module"/>
+    </joint>
+
+    <!-- own link: urdfdom colours one visual per link -->
+    <link name="${robot_name}_power_module_standoffs">
+      <xacro:macro name="power_standoff" params="x y">
+        <visual>
+            <origin xyz="${x} ${y} ${-standoff/2}" rpy="0 0 0"/>
+            <geometry>
+                <cylinder radius="0.00275" length="${standoff}"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_brass"/>
+        </visual>
+      </xacro:macro>
+      <!-- mounting holes, 43 x 39 mm (verify on the real board) -->
+      <xacro:power_standoff x="-0.0215" y="-0.0195"/>
+      <xacro:power_standoff x="0.0215"  y="-0.0195"/>
+      <xacro:power_standoff x="-0.0215" y="0.0195"/>
+      <xacro:power_standoff x="0.0215"  y="0.0195"/>
+    </link>
+
+    <joint name="${robot_name}_power_module_standoffs_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="${robot_name}_power_module"/>
+        <child link="${robot_name}_power_module_standoffs"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

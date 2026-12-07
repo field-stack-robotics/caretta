@@ -12,6 +12,12 @@
   <xacro:include filename="$(find caretta_description)/urdf/sensors/camera.xacro"/>
   <xacro:include filename="$(find caretta_description)/urdf/sensors/imu.xacro"/>
   <xacro:include filename="$(find caretta_description)/urdf/sensors/gps.xacro"/>
+  <xacro:include filename="$(find caretta_description)/urdf/electronics/raspberry_pi.xacro"/>
+  <xacro:include filename="$(find caretta_description)/urdf/electronics/power_module.xacro"/>
+  <xacro:include filename="$(find caretta_description)/urdf/electronics/motor_driver.xacro"/>
+  <xacro:include filename="$(find caretta_description)/urdf/electronics/battery.xacro"/>
+  <xacro:include filename="$(find caretta_description)/urdf/electronics/current_sensor.xacro"/>
+  <xacro:include filename="$(find caretta_description)/urdf/electronics/esp32_board.xacro"/>
 
   <xacro:property name="PI" value="3.141592653589793" />
   <xacro:property name="wheel_radius" value="0.0345" />
@@ -177,9 +183,41 @@
     <xacro:lidar robot_name="${robot_name}" parent="${robot_name}_base_link"
                  xyz="0 0 0.1172" scan_height="${lidar_scan_height}" sim="$(arg use_gazebo)"/>
 
-    <!-- above the rotation centre: no false centripetal acceleration -->
+    <!-- middle plate behind the Pi, away from its heat; 2 holes shared with the 20.3 x 20.3 M2 pattern.
+         EKF uses only yaw rate, which is the same anywhere on the body. -->
     <xacro:imu robot_name="${robot_name}" parent="${robot_name}_base_link"
-               xyz="0 0 0.075" sim="$(arg use_gazebo)"/>
+               xyz="-0.0852 0.0191 0.07835" sim="$(arg use_gazebo)"/>
+
+    <!-- middle plate (top z 0.0712), on its 58 x 49 hole pattern; GPIO side towards -x -->
+    <xacro:raspberry_pi robot_name="${robot_name}" parent="${robot_name}_base_link"
+                        xyz="-0.0136 -0.0081 0.0772" rpy="0 0 ${PI/2}"/>
+
+    <!-- middle plate rear, right side (-y), next to the IMU and behind the Pi; turned 180 deg so the
+         DevKit USB points forward (+x) to the Pi; P02 slot F1 stays free in front of it -->
+    <xacro:esp32_board robot_name="${robot_name}" parent="${robot_name}_base_link"
+                       xyz="-0.094 -0.032 0.0762" rpy="0 0 ${PI}"/>
+
+    <!-- base plate between battery drawer and motors; input terminal faces the e-stop side (-y),
+         outputs face +y; P02 cable slot F1 right above for the 5 V line to the Pi -->
+    <xacro:power_module robot_name="${robot_name}" parent="${robot_name}_base_link"
+                        xyz="-0.051 0 0.0302" rpy="0 0 ${PI/2}"/>
+
+    <!-- base plate rear, battery drawer (x -133..-85, y +-30): long side across the robot,
+         leads exit towards -y, the same side as the power module input terminal -->
+    <xacro:battery robot_name="${robot_name}" parent="${robot_name}_base_link"
+                   xyz="-0.109 0 0.0252" rpy="0 0 ${PI/2}"/>
+
+    <!-- base plate, between the battery and the power module on the -y side: screw terminal
+         faces the battery leads (-x), header faces the power module (+x); battery + runs
+         VIN+ -> VIN- -> e-stop -> power module / motor driver; I2C goes up through P02 slot F1 -->
+    <xacro:current_sensor robot_name="${robot_name}" parent="${robot_name}_base_link"
+                          xyz="-0.082 -0.048 0.0302" rpy="0 0 ${PI/2}"/>
+
+    <!-- base plate, Rev G 37 x 37 board holes between the motors; heatsink faces front (+x),
+         power terminal + logic pins face back towards the power module,
+         OUT1/OUT2 towards the left motor (+y), OUT3/OUT4 towards the right motor (-y) -->
+    <xacro:motor_driver robot_name="${robot_name}" parent="${robot_name}_base_link"
+                        xyz="0.00385 0 0.0302" rpy="0 0 ${-PI/2}"/>
 
     <xacro:if value="$(arg gps)">
       <xacro:dual_gps robot_name="${robot_name}" parent="${robot_name}_base_link"

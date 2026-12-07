@@ -1,0 +1,58 @@
+<?xml version="1.0" ?>
+<!-- CJMCU-219 INA219 current / power monitor (I2C, 0-26 V bus, +-3.2 A with the 0.1 ohm shunt),
+     26 x 22 mm board, ~12 mm tall with the screw terminal, on 4x M2 5 mm standoffs.
+     Link origin = PCB underside, board centre; x along the 26 mm side,
+     +y = VIN+ / VIN- screw terminal edge, 1x6 header (VCC GND SCL SDA VIN- VIN+) on the -y edge. -->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:macro name="current_sensor" params="robot_name parent xyz rpy:='0 0 0' standoff:=0.005">
+
+    <link name="${robot_name}_current_sensor">
+        <inertial>
+            <!-- ~4 g (estimate), box 26 x 22 x 12 mm -->
+            <origin xyz="0 0 0.004" rpy="0 0 0"/>
+            <mass value="0.004"/>
+            <inertia ixx="2.09e-07" ixy="0" ixz="0" iyy="2.73e-07" iyz="0" izz="3.87e-07"/>
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://caretta_description/urdf/meshes/ina219.stl"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_imu_pcb"/>
+        </visual>
+    </link>
+
+    <joint name="${robot_name}_current_sensor_joint" type="fixed">
+        <origin xyz="${xyz}" rpy="${rpy}"/>
+        <parent link="${parent}"/>
+        <child link="${robot_name}_current_sensor"/>
+    </joint>
+
+    <!-- own link: urdfdom colours one visual per link -->
+    <link name="${robot_name}_current_sensor_standoffs">
+      <xacro:macro name="ina_standoff" params="x y">
+        <visual>
+            <origin xyz="${x} ${y} ${-standoff/2}" rpy="0 0 0"/>
+            <geometry>
+                <cylinder radius="0.002" length="${standoff}"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_brass"/>
+        </visual>
+      </xacro:macro>
+      <!-- mounting holes, 20.4 x 16.4 mm (verify on the real board) -->
+      <xacro:ina_standoff x="-0.0102" y="-0.0082"/>
+      <xacro:ina_standoff x="0.0102"  y="-0.0082"/>
+      <xacro:ina_standoff x="-0.0102" y="0.0082"/>
+      <xacro:ina_standoff x="0.0102"  y="0.0082"/>
+    </link>
+
+    <joint name="${robot_name}_current_sensor_standoffs_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="${robot_name}_current_sensor"/>
+        <child link="${robot_name}_current_sensor_standoffs"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

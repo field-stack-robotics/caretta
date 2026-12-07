@@ -1,0 +1,56 @@
+<?xml version="1.0" ?>
+<!-- Raspberry Pi 4 on 4x M2.5 standoffs. Link origin = PCB underside, board centre;
+     x towards USB/Ethernet, y towards the GPIO header. Low-detail mesh (480 triangles). -->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:macro name="raspberry_pi" params="robot_name parent xyz rpy:='0 0 0' standoff:=0.006">
+
+    <link name="${robot_name}_raspberry_pi">
+        <inertial>
+            <!-- 46 g, box 85 x 56 x 17 mm -->
+            <origin xyz="0 0 0.005" rpy="0 0 0"/>
+            <mass value="0.046"/>
+            <inertia ixx="1.313e-05" ixy="0" ixz="0" iyy="2.880e-05" iyz="0" izz="3.972e-05"/>
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://caretta_description/urdf/meshes/raspberry_pi4.stl"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_pi_pcb"/>
+        </visual>
+    </link>
+
+    <joint name="${robot_name}_raspberry_pi_joint" type="fixed">
+        <origin xyz="${xyz}" rpy="${rpy}"/>
+        <parent link="${parent}"/>
+        <child link="${robot_name}_raspberry_pi"/>
+    </joint>
+
+    <!-- own link: urdfdom colours one visual per link -->
+    <link name="${robot_name}_raspberry_pi_standoffs">
+      <xacro:macro name="pi_standoff" params="x y">
+        <visual>
+            <origin xyz="${x} ${y} ${-standoff/2}" rpy="0 0 0"/>
+            <geometry>
+                <cylinder radius="0.0025" length="${standoff}"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_brass"/>
+        </visual>
+      </xacro:macro>
+      <!-- mounting holes, 58 x 49 mm -->
+      <xacro:pi_standoff x="-0.039" y="-0.0245"/>
+      <xacro:pi_standoff x="0.019"  y="-0.0245"/>
+      <xacro:pi_standoff x="-0.039" y="0.0245"/>
+      <xacro:pi_standoff x="0.019"  y="0.0245"/>
+    </link>
+
+    <joint name="${robot_name}_raspberry_pi_standoffs_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="${robot_name}_raspberry_pi"/>
+        <child link="${robot_name}_raspberry_pi_standoffs"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

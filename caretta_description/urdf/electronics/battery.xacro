@@ -1,0 +1,33 @@
+<?xml version="1.0" ?>
+<!-- 3S LiPo, 11.1 V 450 mAh 40C (Profuse Super-Nano), 59 x 31 x 15 mm, 41.5 g,
+     JST-RCY main lead + JST-XH balance lead. Held with a velcro strap, no standoffs.
+     Link origin = pack centre on its bottom face; x along the 59 mm side (leads at -x). -->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:macro name="battery" params="robot_name parent xyz rpy:='0 0 0'">
+
+    <link name="${robot_name}_battery">
+        <inertial>
+            <!-- solid box 59 x 31 x 15 mm -->
+            <origin xyz="0 0 0.0075" rpy="0 0 0"/>
+            <mass value="0.0415"/>
+            <inertia ixx="4.10e-06" ixy="0" ixz="0" iyy="1.282e-05" iyz="0" izz="1.536e-05"/>
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://caretta_description/urdf/meshes/lipo_3s_450.stl"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_battery"/>
+        </visual>
+    </link>
+
+    <joint name="${robot_name}_battery_joint" type="fixed">
+        <origin xyz="${xyz}" rpy="${rpy}"/>
+        <parent link="${parent}"/>
+        <child link="${robot_name}_battery"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

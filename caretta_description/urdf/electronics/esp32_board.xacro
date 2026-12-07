@@ -1,0 +1,58 @@
+<?xml version="1.0" ?>
+<!-- ESP32 38-pin expansion board (78 x 63 mm, S/V/G pin rows per GPIO, DC jack) with a narrow
+     ESP32 DevKit (55 x 28 mm) plugged in, ~15 mm tall, ~35 g, on 4x M3 5 mm standoffs.
+     Link origin = expansion PCB underside, board centre; x along the 78 mm side,
+     DevKit antenna at +x, DevKit USB + DC jack at -x. -->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:macro name="esp32_board" params="robot_name parent xyz rpy:='0 0 0' standoff:=0.005">
+
+    <link name="${robot_name}_esp32">
+        <inertial>
+            <!-- box 78 x 63 x 15 mm -->
+            <origin xyz="0 0 0.006" rpy="0 0 0"/>
+            <mass value="0.035"/>
+            <inertia ixx="1.223e-05" ixy="0" ixz="0" iyy="1.840e-05" iyz="0" izz="2.932e-05"/>
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://caretta_description/urdf/meshes/esp32_expansion.stl"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_power_pcb"/>
+        </visual>
+    </link>
+
+    <joint name="${robot_name}_esp32_joint" type="fixed">
+        <origin xyz="${xyz}" rpy="${rpy}"/>
+        <parent link="${parent}"/>
+        <child link="${robot_name}_esp32"/>
+    </joint>
+
+    <!-- own link: urdfdom colours one visual per link -->
+    <link name="${robot_name}_esp32_standoffs">
+      <xacro:macro name="esp32_standoff" params="x y">
+        <visual>
+            <origin xyz="${x} ${y} ${-standoff/2}" rpy="0 0 0"/>
+            <geometry>
+                <cylinder radius="0.00275" length="${standoff}"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_brass"/>
+        </visual>
+      </xacro:macro>
+      <!-- mounting holes, 72 x 57 mm (verify on the real board) -->
+      <xacro:esp32_standoff x="-0.036" y="-0.0285"/>
+      <xacro:esp32_standoff x="0.036"  y="-0.0285"/>
+      <xacro:esp32_standoff x="-0.036" y="0.0285"/>
+      <xacro:esp32_standoff x="0.036"  y="0.0285"/>
+    </link>
+
+    <joint name="${robot_name}_esp32_standoffs_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="${robot_name}_esp32"/>
+        <child link="${robot_name}_esp32_standoffs"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

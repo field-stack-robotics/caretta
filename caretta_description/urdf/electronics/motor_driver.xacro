@@ -1,0 +1,58 @@
+<?xml version="1.0" ?>
+<!-- Red L298N motor driver module (2 A per channel), 43 x 43 x 27 mm, ~30 g,
+     4x Ø3 holes on a 37 x 37 mm pattern, on 5 mm standoffs.
+     Link origin = PCB underside, board centre; +x = OUT3/OUT4 edge, +y = heatsink edge,
+     power terminal + logic header on the -y edge. -->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:macro name="motor_driver" params="robot_name parent xyz rpy:='0 0 0' standoff:=0.005">
+
+    <link name="${robot_name}_motor_driver">
+        <inertial>
+            <!-- box 43 x 43 x 27 mm -->
+            <origin xyz="0 0 0.008" rpy="0 0 0"/>
+            <mass value="0.030"/>
+            <inertia ixx="6.445e-06" ixy="0" ixz="0" iyy="6.445e-06" iyz="0" izz="9.245e-06"/>
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://caretta_description/urdf/meshes/l298n_module.stl"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_driver_pcb"/>
+        </visual>
+    </link>
+
+    <joint name="${robot_name}_motor_driver_joint" type="fixed">
+        <origin xyz="${xyz}" rpy="${rpy}"/>
+        <parent link="${parent}"/>
+        <child link="${robot_name}_motor_driver"/>
+    </joint>
+
+    <!-- own link: urdfdom colours one visual per link -->
+    <link name="${robot_name}_motor_driver_standoffs">
+      <xacro:macro name="driver_standoff" params="x y">
+        <visual>
+            <origin xyz="${x} ${y} ${-standoff/2}" rpy="0 0 0"/>
+            <geometry>
+                <cylinder radius="0.0025" length="${standoff}"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_brass"/>
+        </visual>
+      </xacro:macro>
+      <!-- mounting holes, 37 x 37 mm (verify on the real board) -->
+      <xacro:driver_standoff x="-0.0185" y="-0.0185"/>
+      <xacro:driver_standoff x="0.0185"  y="-0.0185"/>
+      <xacro:driver_standoff x="-0.0185" y="0.0185"/>
+      <xacro:driver_standoff x="0.0185"  y="0.0185"/>
+    </link>
+
+    <joint name="${robot_name}_motor_driver_standoffs_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="${robot_name}_motor_driver"/>
+        <child link="${robot_name}_motor_driver_standoffs"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

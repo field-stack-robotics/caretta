@@ -1,16 +1,17 @@
 <?xml version="1.0" ?>
-<!-- DFRobot DFR0205 buck converter (5 A, 3.6-25 V in), 50 x 46 x 20 mm, on 4x M3 standoffs.
-     Link origin = PCB underside, board centre; x along the 50 mm side (input terminal at -x). -->
+<!-- DFRobot DFR0205 buck converter (5 A, 3.6-25 V in), 46.5 x 51.4 x 22 mm, on 4x M3 standoffs.
+     Link origin = PCB underside, board centre; y along the 51.4 mm side
+     (input and OVout terminals at -y, 5 V output at +y). -->
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
 
   <xacro:macro name="power_module" params="robot_name parent xyz rpy:='0 0 0' standoff:=0.005">
 
     <link name="${robot_name}_power_module">
         <inertial>
-            <!-- ~25 g (estimate), box 50 x 46 x 20 mm -->
+            <!-- ~25 g (estimate), box 46.5 x 51.4 x 20 mm -->
             <origin xyz="0 0 0.008" rpy="0 0 0"/>
             <mass value="0.025"/>
-            <inertia ixx="5.24e-06" ixy="0" ixz="0" iyy="6.04e-06" iyz="0" izz="9.62e-06"/>
+            <inertia ixx="6.34e-06" ixy="0" ixz="0" iyy="5.34e-06" iyz="0" izz="1.001e-05"/>
         </inertial>
         <visual>
             <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -38,11 +39,11 @@
             <xacro:fs1_material name="fs1_brass"/>
         </visual>
       </xacro:macro>
-      <!-- mounting holes, 43 x 39 mm (verify on the real board) -->
-      <xacro:power_standoff x="-0.0215" y="-0.0195"/>
-      <xacro:power_standoff x="0.0215"  y="-0.0195"/>
-      <xacro:power_standoff x="-0.0215" y="0.0195"/>
-      <xacro:power_standoff x="0.0215"  y="0.0195"/>
+      <!-- mounting holes, 39.5 x 44.5 mm (DFRobot drawing) -->
+      <xacro:power_standoff x="-0.01975" y="-0.02225"/>
+      <xacro:power_standoff x="0.01975"  y="-0.02225"/>
+      <xacro:power_standoff x="-0.01975" y="0.02225"/>
+      <xacro:power_standoff x="0.01975"  y="0.02225"/>
     </link>
 
     <joint name="${robot_name}_power_module_standoffs_joint" type="fixed">

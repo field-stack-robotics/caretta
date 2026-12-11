@@ -1,0 +1,67 @@
+<?xml version="1.0" ?>
+<!-- Main power switch: Swion KCD1 round LED rocker, 28 x 23 x 23 mm, green LED 12 V, 3 pins (+, out, LED GND);
+     Ø20 hole, snapped into the 1.5 mm top of the printed switch pod on P03 (bezel and body sizes assumed).
+     Battery + -> fuse -> this switch -> INA219 -> power module / motor driver; the LED lights while on.
+     Link origin = centre of the Ø20 hole on the pod top face, +z up. -->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:macro name="rocker_switch" params="robot_name parent xyz rpy:='0 0 0'">
+
+    <link name="${robot_name}_rocker_switch">
+        <inertial>
+            <origin xyz="0 0 -0.010" rpy="0 0 0"/>
+            <mass value="0.008"/>
+            <inertia ixx="6.0e-07" ixy="0" ixz="0" iyy="6.0e-07" iyz="0" izz="4.0e-07"/>
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://caretta_description/urdf/meshes/rocker_switch.stl"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_switch_black"/>
+        </visual>
+    </link>
+
+    <joint name="${robot_name}_rocker_switch_joint" type="fixed">
+        <origin xyz="${xyz}" rpy="${rpy}"/>
+        <parent link="${parent}"/>
+        <child link="${robot_name}_rocker_switch"/>
+    </joint>
+
+    <!-- LED dot: own link, urdfdom colours one visual per link -->
+    <link name="${robot_name}_rocker_switch_led">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://caretta_description/urdf/meshes/rocker_switch_led.stl"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_switch_led"/>
+        </visual>
+    </link>
+
+    <joint name="${robot_name}_rocker_switch_led_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="${robot_name}_rocker_switch"/>
+        <child link="${robot_name}_rocker_switch_led"/>
+    </joint>
+
+    <!-- 3 brass blade terminals: own link for their colour -->
+    <link name="${robot_name}_rocker_switch_pins">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://caretta_description/urdf/meshes/rocker_switch_pins.stl"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_brass"/>
+        </visual>
+    </link>
+
+    <joint name="${robot_name}_rocker_switch_pins_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="${robot_name}_rocker_switch"/>
+        <child link="${robot_name}_rocker_switch_pins"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

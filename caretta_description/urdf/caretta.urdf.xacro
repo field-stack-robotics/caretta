@@ -18,18 +18,25 @@
   <xacro:include filename="$(find caretta_description)/urdf/electronics/battery.xacro"/>
   <xacro:include filename="$(find caretta_description)/urdf/electronics/current_sensor.xacro"/>
   <xacro:include filename="$(find caretta_description)/urdf/electronics/esp32_board.xacro"/>
+  <xacro:include filename="$(find caretta_description)/urdf/electronics/rocker_switch.xacro"/>
+  <xacro:include filename="$(find caretta_description)/urdf/electronics/harness.xacro"/>
 
   <xacro:property name="PI" value="3.141592653589793" />
   <xacro:property name="wheel_radius" value="0.0345" />
   <xacro:property name="wheel_width" value="0.0248" />
-  <xacro:property name="wheel_separation" value="0.2092" />
+  <xacro:property name="wheel_separation" value="0.2132" />
   <!-- ASSUMED: measure the real motor -->
   <xacro:property name="max_wheel_speed" value="18.0" />  <!-- rad/s -->
   <xacro:property name="wheel_effort" value="0.1" />       <!-- N*m -->
+  <!-- chassis (all plates, boards, sensors) relative to the drawn meshes/numbers: the Yahboom bracket
+       foot sits 15.75 mm below the axle, so the P01 top is at 34.5 - 15.75 = 18.75 mm (was 25.2) -->
+  <xacro:property name="chassis_dz" value="-0.00645" />
+  <!-- motors + wheels pulled out sideways for inspection (e.g. 0.150); 0 = mounted -->
+  <xacro:property name="motor_inspect_offset" value="0" />
   <xacro:property name="caster_x" value="0.1270" />
-  <xacro:property name="caster_radius" value="0.0060" />
+  <xacro:property name="caster_radius" value="0.00635" />    <!-- Pololu #953, 1/2" metal ball -->
   <!-- middle of the lidar head -->
-  <xacro:property name="lidar_scan_height" value="0.029" />
+  <xacro:property name="lidar_scan_height" value="0.0286" />
 
   <xacro:macro name="caretta_body" params="robot_name">
 
@@ -45,13 +52,13 @@
     <link name="${robot_name}_base_link">
         <inertial>
             <!-- TODO: weigh the real robot -->
-            <origin xyz="-0.045 0 0.065" rpy="0 0 0"/>
+            <origin xyz="-0.045 0 ${0.065 + chassis_dz}" rpy="0 0 0"/>
             <mass value="0.65"/>
             <inertia ixx="0.002535" ixy="0" ixz="0" iyy="0.002947" iyz="0" izz="0.003922"/>
         </inertial>
         <!-- one link per colour: urdfdom colours one visual per link -->
         <visual name="base_link_black">
-            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <origin xyz="0 0 ${chassis_dz}" rpy="0 0 0"/>
             <geometry>
                 <mesh filename="package://caretta_description/urdf/meshes/base_link_black.stl"/>
             </geometry>
@@ -59,20 +66,20 @@
         </visual>
         <!-- boxes instead of the mesh -->
         <collision>
-            <origin xyz="-0.0411 0 0.0687" rpy="0 0 0"/>
+            <origin xyz="-0.0411 0 ${0.0667 + chassis_dz}" rpy="0 0 0"/>
             <geometry>
-                <box size="0.2078 0.180 0.0970"/>
+                <box size="0.2078 0.180 0.0890"/>
             </geometry>
         </collision>
         <collision>
-            <origin xyz="-0.103 -0.048 0.1267" rpy="0 0 0"/>
+            <origin xyz="-0.103 -0.048 ${0.1187 + chassis_dz}" rpy="0 0 0"/>
             <geometry>
-                <box size="0.030 0.030 0.019"/>
+                <box size="0.044 0.044 0.015"/>
             </geometry>
         </collision>
     </link>
 
-    <xacro:macro name="caretta_part" params="name mesh material parent">
+    <xacro:macro name="caretta_part" params="name mesh material parent z:=0">
       <link name="${robot_name}_${name}">
         <visual>
             <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -83,36 +90,47 @@
         </visual>
       </link>
       <joint name="${robot_name}_${name}_joint" type="fixed">
-        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <origin xyz="0 0 ${z}" rpy="0 0 0"/>
         <parent link="${parent}"/>
         <child link="${robot_name}_${name}"/>
       </joint>
     </xacro:macro>
 
-    <xacro:caretta_part name="standoffs"     mesh="base_link_brass" material="fs1_brass"        parent="${robot_name}_base_link"/>
-    <xacro:caretta_part name="teal_inlays"   mesh="base_link_teal"  material="fs1_teal"         parent="${robot_name}_base_link"/>
-    <xacro:caretta_part name="amber_inlays"  mesh="base_link_amber" material="fs1_amber"        parent="${robot_name}_base_link"/>
-    <xacro:caretta_part name="estop_housing" mesh="estop_housing"   material="fs1_estop_yellow" parent="${robot_name}_base_link"/>
-    <xacro:caretta_part name="estop_button"  mesh="estop_button"    material="fs1_estop_red"    parent="${robot_name}_base_link"/>
+    <xacro:caretta_part name="standoffs"     mesh="base_link_brass" material="fs1_brass"        parent="${robot_name}_base_link" z="${chassis_dz}"/>
+    <xacro:caretta_part name="teal_inlays"   mesh="base_link_teal"  material="fs1_teal"         parent="${robot_name}_base_link" z="${chassis_dz}"/>
+    <xacro:caretta_part name="amber_inlays"  mesh="base_link_amber" material="fs1_amber"        parent="${robot_name}_base_link" z="${chassis_dz}"/>
+    <!-- black button head bolts in every plate hole, black nyloc nuts underneath, one mesh per deck
+         (make_fasteners.py, base_link frame, real heights: no chassis_dz) -->
+    <xacro:caretta_part name="fasteners_p01" mesh="fasteners_p01"   material="fs1_bolt_black"   parent="${robot_name}_base_link"/>
+    <xacro:caretta_part name="fasteners_p02" mesh="fasteners_p02"   material="fs1_bolt_black"   parent="${robot_name}_base_link"/>
+    <xacro:caretta_part name="fasteners_p03" mesh="fasteners_p03"   material="fs1_bolt_black"   parent="${robot_name}_base_link"/>
+    <xacro:caretta_part name="caster_shim"   mesh="caster_shim"     material="fs1_black"        parent="${robot_name}_base_link"/>
+    <!-- printed power switch pod (Ø32 x 10, yellow PLA) with the KCD1 rocker on top, where the e-stop was;
+         3 x M3 x 12 through its ears, nuts under P03 -->
+    <xacro:caretta_part name="switch_housing" mesh="switch_housing" material="fs1_print_yellow" parent="${robot_name}_base_link" z="${chassis_dz}"/>
 
-    <xacro:macro name="caretta_motor_link" params="name">
+    <!-- Yahboom TT gear motor, 13-line Hall encoder, single metal shaft, with its steel L bracket
+         (75 x 22.4 x 18.75 mm, seller drawings). Origin = shaft axis at the gearbox mid-thickness; the bracket
+         foot (20 x 20, 4 x M2.5/M3 holes 12 x 10) sits on P01, 15.75 mm below the axle. side = left (shaft +y) / right (shaft -y, mirrored mesh). -->
+    <xacro:macro name="caretta_motor_link" params="name side">
       <link name="${robot_name}_${name}">
         <inertial>
-            <origin xyz="-0.024 0 0" rpy="0 0 0"/>
-            <mass value="0.0339689"/>
-            <inertia ixx="2.46e-06" ixy="0" ixz="0" iyy="1.957e-05" iyz="0" izz="1.916e-05"/>
+            <!-- ~45 g (motor + encoder + 4.2 g bracket), solid box 75 x 18.75 x 22.4 mm -->
+            <origin xyz="-0.028 0 0.0043" rpy="0 0 0"/>
+            <mass value="0.045"/>
+            <inertia ixx="3.2e-06" ixy="0" ixz="0" iyy="2.30e-05" iyz="0" izz="2.24e-05"/>
         </inertial>
         <visual>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <mesh filename="package://caretta_description/urdf/meshes/caretta_motor.stl"/>
+                <mesh filename="package://caretta_description/urdf/meshes/yahboom_tt_motor_${side}.stl"/>
             </geometry>
-            <xacro:fs1_material name="fs1_motor_yellow"/>
+            <xacro:fs1_material name="fs1_motor_black"/>
         </visual>
         <collision>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <mesh filename="package://caretta_description/urdf/meshes/caretta_motor.stl"/>
+                <mesh filename="package://caretta_description/urdf/meshes/yahboom_tt_motor_${side}.stl"/>
             </geometry>
         </collision>
       </link>
@@ -143,7 +161,7 @@
       <xacro:caretta_part name="tire_${name.split('_')[1]}" mesh="wheel_tire" material="fs1_tire" parent="${robot_name}_${name}"/>
     </xacro:macro>
 
-    <xacro:caretta_motor_link name="motor_1"/>
+    <xacro:caretta_motor_link name="motor_1" side="right"/>
     <xacro:caretta_wheel_link name="wheel_right"/>
 
     <joint name="${robot_name}_right_wheel" type="continuous">
@@ -156,12 +174,12 @@
     </joint>
 
     <joint name="${robot_name}_right_motor" type="fixed">
-        <origin xyz="0 -0.0775 0.0345" rpy="0 0 0"/>
+        <origin xyz="0 ${-0.0795 - motor_inspect_offset} 0.0345" rpy="0 0 0"/>
         <parent link="${robot_name}_base_link"/>
         <child link="${robot_name}_motor_1"/>
     </joint>
 
-    <xacro:caretta_motor_link name="motor_2"/>
+    <xacro:caretta_motor_link name="motor_2" side="left"/>
     <xacro:caretta_wheel_link name="wheel_left"/>
 
     <joint name="${robot_name}_left_wheel" type="continuous">
@@ -174,71 +192,92 @@
     </joint>
 
     <joint name="${robot_name}_left_motor" type="fixed">
-        <origin xyz="0 0.0775 0.0345" rpy="0 0 0"/>
+        <origin xyz="0 ${0.0795 + motor_inspect_offset} 0.0345" rpy="0 0 0"/>
         <parent link="${robot_name}_base_link"/>
         <child link="${robot_name}_motor_2"/>
     </joint>
 
-    <!-- scan plane 0.146 m, above the e-stop -->
-    <xacro:lidar robot_name="${robot_name}" parent="${robot_name}_base_link"
-                 xyz="0 0 0.1172" scan_height="${lidar_scan_height}" sim="$(arg use_gazebo)"/>
+    <!-- printed camera bracket under the P03 nose: Pi Camera v2 held by 4 x M2 from the front,
+         bracket by 2 x M3 from the top of P03 (make_camera_mount.py) -->
+    <xacro:caretta_part name="camera_mount" mesh="camera_mount" material="fs1_black" parent="${robot_name}_base_link" z="${0.1082 + chassis_dz}"/>
 
-    <!-- middle plate behind the Pi, away from its heat; 2 holes shared with the 20.3 x 20.3 M2 pattern.
+    <!-- scan plane 0.1334 m, above the power switch pod; front arrow +x, cable to the rear through the P03 slot;
+         2 x M2 from above, nuts under P03 (holes on Ø39.6 at 45 deg, N10 drawing) -->
+    <xacro:lidar robot_name="${robot_name}" parent="${robot_name}_base_link"
+                 xyz="0 0 ${0.1112 + chassis_dz}" scan_height="${lidar_scan_height}" sim="$(arg use_gazebo)"/>
+
+    <!-- main power switch: KCD1 round LED rocker in the pod on P03 (body through a Ø21 hole, ~10 mm below P03) -->
+    <xacro:rocker_switch robot_name="${robot_name}" parent="${robot_name}_base_link"
+                         xyz="-0.103 -0.048 ${0.1212 + chassis_dz}"/>
+
+    <!-- all wiring: power harness, USB, lidar, motor, IMU and camera cables (visual only) -->
+    <xacro:harness robot_name="${robot_name}" parent="${robot_name}_base_link"/>
+
+
+    <!-- middle plate, right of the Pi (-y), rear standoffs in line with the rear Pi standoffs (x -38.1 mm);
+         holes in P02 are short slots for both BNO055 board versions.
          EKF uses only yaw rate, which is the same anywhere on the body. -->
     <xacro:imu robot_name="${robot_name}" parent="${robot_name}_base_link"
-               xyz="-0.0852 0.0191 0.07835" sim="$(arg use_gazebo)"/>
+               xyz="-0.027305 -0.069 ${0.07535 + chassis_dz}" sim="$(arg use_gazebo)"/>
 
-    <!-- middle plate (top z 0.0712), on its 58 x 49 hole pattern; GPIO side towards -x -->
+    <!-- middle plate (top z 0.0682 + chassis_dz), on its 58 x 49 hole pattern; GPIO side towards -x -->
     <xacro:raspberry_pi robot_name="${robot_name}" parent="${robot_name}_base_link"
-                        xyz="-0.0136 -0.0081 0.0772" rpy="0 0 ${PI/2}"/>
+                        xyz="-0.0136 0.0039 ${0.0742 + chassis_dz}" rpy="0 0 ${PI/2}"/>
 
-    <!-- middle plate rear, right side (-y), next to the IMU and behind the Pi; turned 180 deg so the
-         DevKit USB points forward (+x) to the Pi; P02 slot F1 stays free in front of it -->
+    <!-- middle plate rear, centred on the robot axis (y = 0), behind the Pi, long side across the
+         robot like the Pi; DevKit USB points left (+y), same side as the Pi USB ports -->
     <xacro:esp32_board robot_name="${robot_name}" parent="${robot_name}_base_link"
-                       xyz="-0.094 -0.032 0.0762" rpy="0 0 ${PI}"/>
+                       xyz="-0.094 0 ${0.0732 + chassis_dz}" rpy="0 0 ${-PI/2}"/>
 
-    <!-- base plate between battery drawer and motors; input terminal faces the e-stop side (-y),
-         outputs face +y; P02 cable slot F1 right above for the 5 V line to the Pi -->
+    <!-- base plate centre, behind the L298N; input and OVout terminals face -y (INA219
+         next to them), the 5 V output faces +y; P02 cable slot F1 right above for the 5 V line to the Pi -->
     <xacro:power_module robot_name="${robot_name}" parent="${robot_name}_base_link"
-                        xyz="-0.051 0 0.0302" rpy="0 0 ${PI/2}"/>
+                        xyz="-0.044 0 ${0.0302 + chassis_dz}"/>
 
-    <!-- base plate rear, battery drawer (x -133..-85, y +-30): long side across the robot,
-         leads exit towards -y, the same side as the power module input terminal -->
+    <!-- base plate, centred right behind the power module, on a 1.5 mm rubber pad on P01:
+         long side across the robot, leads exit towards -y (INA219 VIN+ terminal side);
+         held by a 20 mm velcro strap through the P01 slots at x -70.1 and -109.9 -->
     <xacro:battery robot_name="${robot_name}" parent="${robot_name}_base_link"
-                   xyz="-0.109 0 0.0252" rpy="0 0 ${PI/2}"/>
+                   xyz="-0.090 0 ${0.0252 + 0.0015 + chassis_dz}" rpy="0 0 ${PI/2}"/>
 
-    <!-- base plate, between the battery and the power module on the -y side: screw terminal
-         faces the battery leads (-x), header faces the power module (+x); battery + runs
-         VIN+ -> VIN- -> e-stop -> power module / motor driver; I2C goes up through P02 slot F1 -->
+    <xacro:caretta_part name="battery_strap" mesh="battery_strap" material="fs1_strap" parent="${robot_name}_base_link"/>
+
+    <!-- base plate, right of the motor driver (-y): screw terminal faces back (-x)
+         towards the incoming leads, I2C header at the front; battery + runs main switch (P03 pod) ->
+         VIN+ -> VIN- -> power module / motor driver; I2C goes up through P02 slot R1 -->
     <xacro:current_sensor robot_name="${robot_name}" parent="${robot_name}_base_link"
-                          xyz="-0.082 -0.048 0.0302" rpy="0 0 ${PI/2}"/>
+                          xyz="0.00385 -0.046 ${0.0302 + chassis_dz}" rpy="0 0 ${PI/2}"/>
 
-    <!-- base plate, Rev G 37 x 37 board holes between the motors; heatsink faces front (+x),
+    <!-- base plate, 37 x 37 holes, towards the front edge; heatsink faces front (+x),
          power terminal + logic pins face back towards the power module,
          OUT1/OUT2 towards the left motor (+y), OUT3/OUT4 towards the right motor (-y) -->
     <xacro:motor_driver robot_name="${robot_name}" parent="${robot_name}_base_link"
-                        xyz="0.00385 0 0.0302" rpy="0 0 ${-PI/2}"/>
+                        xyz="0.01985 0 ${0.0302 + chassis_dz}" rpy="0 0 ${-PI/2}"/>
 
     <xacro:if value="$(arg gps)">
       <xacro:dual_gps robot_name="${robot_name}" parent="${robot_name}_base_link"
-                      sim="$(arg use_gazebo)"/>
+                      height="${0.194 + chassis_dz}" sim="$(arg use_gazebo)"/>
     </xacro:if>
 
     <xacro:camera robot_name="${robot_name}" parent="${robot_name}_base_link"
-                  xyz="0.0590 0 0.0982" sim="$(arg use_gazebo)"/>
+                  xyz="0.0585 0 ${0.08855 + chassis_dz}" sim="$(arg use_gazebo)"/>
 
+    <!-- Pololu #953 ball caster with 1/2" metal ball: 19 x 12 mm housing, 13.5 mm tall, #2 screws 14.7 mm apart (Rev G
+         holes). Housing top 13.46 mm, P01 underside 15.75 mm: 2.2 mm printed shim between them (make_caster_shim.py).
+         Link origin = ball centre. -->
     <link name="${robot_name}_ball_caster">
         <inertial>
+            <!-- 9 g (Pololu, no spacers) + screws -->
             <origin xyz="0 0 0" rpy="0 0 0"/>
-            <mass value="0.01"/>
-            <inertia ixx="1e-07" ixy="0" ixz="0" iyy="1e-07" iyz="0" izz="1e-07"/>
+            <mass value="0.010"/>
+            <inertia ixx="4.0e-07" ixy="0" ixz="0" iyy="3.0e-07" iyz="0" izz="3.0e-07"/>
         </inertial>
         <visual>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
                 <mesh filename="package://caretta_description/urdf/meshes/pololu_ball_caster.stl"/>
             </geometry>
-            <xacro:fs1_material name="fs1_caster"/>
+            <xacro:fs1_material name="fs1_caster_body"/>
         </visual>
         <collision>
             <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -252,6 +291,23 @@
         <origin xyz="${-caster_x} 0 ${caster_radius}" rpy="0 0 0"/>
         <parent link="${robot_name}_base_link"/>
         <child link="${robot_name}_ball_caster"/>
+    </joint>
+
+    <!-- own link: urdfdom colours one visual per link -->
+    <link name="${robot_name}_ball_caster_ball">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <sphere radius="${caster_radius}"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_caster"/>
+        </visual>
+    </link>
+
+    <joint name="${robot_name}_ball_caster_ball_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="${robot_name}_ball_caster"/>
+        <child link="${robot_name}_ball_caster_ball"/>
     </joint>
 
     <gazebo reference="${robot_name}_ball_caster">

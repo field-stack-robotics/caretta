@@ -4,12 +4,21 @@
 
   <xacro:property name="fs1_palette" value="${dict(
       fs1_black        = '0.0863 0.0980 0.1059 1',
+      fs1_terminal_green = '0.2902 0.7098 0.2902 1',
+      fs1_esp32_grey   = '0.4706 0.4980 0.5255 1',
       fs1_teal         = '0.0549 0.6196 0.5804 1',
       fs1_amber        = '0.9490 0.6627 0.2314 1',
       fs1_brass        = '0.7882 0.6392 0.2275 1',
-      fs1_estop_yellow = '0.9451 0.7686 0.0588 1',
-      fs1_estop_red    = '0.8157 0.1922 0.1765 1',
-      fs1_motor_yellow = '0.9490 0.7608 0.1882 1',
+      fs1_bolt_black   = '0.0471 0.0471 0.0510 1',
+      fs1_print_yellow = '0.9451 0.7686 0.0588 1',
+      fs1_switch_black = '0.0784 0.0784 0.0824 1',
+      fs1_switch_led   = '0.1333 0.8000 0.3647 1',
+      fs1_wire_red     = '0.7843 0.1020 0.1020 1',
+      fs1_wire_black   = '0.0588 0.0588 0.0627 1',
+      fs1_wire_blue    = '0.1216 0.3922 0.8235 1',
+      fs1_wire_yellow  = '0.9608 0.8000 0.0784 1',
+      fs1_wire_white   = '0.8706 0.8706 0.8471 1',
+      fs1_motor_black  = '0.0902 0.0941 0.1020 1',
       fs1_rim_yellow   = '0.9490 0.7608 0.1882 1',
       fs1_tire         = '0.1020 0.1020 0.1020 1',
       fs1_lidar        = '0.1333 0.1569 0.1686 1',
@@ -19,6 +28,9 @@
       fs1_power_pcb    = '0.1098 0.2235 0.4392 1',
       fs1_driver_pcb   = '0.6902 0.1373 0.1137 1',
       fs1_battery      = '0.0784 0.1137 0.2039 1',
+      fs1_rubber       = '0.2510 0.2510 0.2588 1',
+      fs1_strap        = '0.1725 0.1725 0.1843 1',
+      fs1_caster_body  = '0.0627 0.0667 0.0706 1',
       fs1_caster       = '0.6039 0.6471 0.6588 1')}"/>
 
   <xacro:macro name="fs1_material" params="name">

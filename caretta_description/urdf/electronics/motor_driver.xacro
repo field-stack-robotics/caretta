@@ -1,6 +1,6 @@
 <?xml version="1.0" ?>
 <!-- Red L298N motor driver module (2 A per channel), 43 x 43 x 27 mm, ~30 g,
-     4x Ø3 holes on a 37 x 37 mm pattern, on 5 mm standoffs.
+     4x Ø3.2 holes on a 37 x 37 mm pattern, on 5 mm standoffs.
      Link origin = PCB underside, board centre; +x = OUT3/OUT4 edge, +y = heatsink edge,
      power terminal + logic header on the -y edge. -->
 <robot xmlns:xacro="http://ros.org/wiki/xacro">

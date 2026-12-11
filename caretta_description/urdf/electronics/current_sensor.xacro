@@ -1,8 +1,8 @@
 <?xml version="1.0" ?>
 <!-- CJMCU-219 INA219 current / power monitor (I2C, 0-26 V bus, +-3.2 A with the 0.1 ohm shunt),
-     26 x 22 mm board, ~12 mm tall with the screw terminal, on 4x M2 5 mm standoffs.
-     Link origin = PCB underside, board centre; x along the 26 mm side,
-     +y = VIN+ / VIN- screw terminal edge, 1x6 header (VCC GND SCL SDA VIN- VIN+) on the -y edge. -->
+     25.4 x 22.2 mm board, ~12 mm tall with the screw terminal, on 4x M2 5 mm standoffs.
+     Link origin = PCB underside, board centre; x along the 25.4 mm side,
+     +y = screw terminal edge (VIN- at -x, VIN+ at +x), 1x6 header (VCC GND SCL SDA VIN- VIN+) on the -y edge. -->
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
 
   <xacro:macro name="current_sensor" params="robot_name parent xyz rpy:='0 0 0' standoff:=0.005">
@@ -40,11 +40,11 @@
             <xacro:fs1_material name="fs1_brass"/>
         </visual>
       </xacro:macro>
-      <!-- mounting holes, 20.4 x 16.4 mm (verify on the real board) -->
-      <xacro:ina_standoff x="-0.0102" y="-0.0082"/>
-      <xacro:ina_standoff x="0.0102"  y="-0.0082"/>
-      <xacro:ina_standoff x="-0.0102" y="0.0082"/>
-      <xacro:ina_standoff x="0.0102"  y="0.0082"/>
+      <!-- mounting holes, 20.32 x 17.16 mm (Adafruit board file, same layout) -->
+      <xacro:ina_standoff x="-0.01016" y="-0.00858"/>
+      <xacro:ina_standoff x="0.01016"  y="-0.00858"/>
+      <xacro:ina_standoff x="-0.01016" y="0.00858"/>
+      <xacro:ina_standoff x="0.01016"  y="0.00858"/>
     </link>
 
     <joint name="${robot_name}_current_sensor_standoffs_joint" type="fixed">

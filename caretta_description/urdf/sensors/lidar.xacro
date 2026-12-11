@@ -2,7 +2,7 @@
 <!-- LSLiDAR N10 (/scan). Needs the Sensors system in the world. -->
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
 
-  <xacro:macro name="lidar" params="robot_name parent xyz rpy:='0 0 0' scan_height:=0.029 sim:=false">
+  <xacro:macro name="lidar" params="robot_name parent xyz rpy:='0 0 0' scan_height:=0.0286 sim:=false">
 
     <link name="${robot_name}_lidar">
         <inertial>
@@ -19,9 +19,9 @@
             <xacro:fs1_material name="fs1_lidar"/>
         </visual>
         <collision>
-            <origin xyz="0 0 0.0179" rpy="0 0 0"/>
+            <origin xyz="0 0 0.018025" rpy="0 0 0"/>
             <geometry>
-                <cylinder radius="0.0245" length="0.0358"/>
+                <cylinder radius="0.026" length="0.03605"/>
             </geometry>
         </collision>
     </link>

@@ -1,14 +1,14 @@
 <?xml version="1.0" ?>
 <!-- BNO055 IMU (/imu, 100 Hz). Needs the Imu system in the world.
-     imu_link = chip centre; breakout 27 x 20 mm, header pins up, on 4 x 5 mm M2.5 standoffs. -->
+     imu_link = chip centre = board centre; breakout 26.67 x 20.32 mm, header pins up, on 4 x 5 mm M2.5 standoffs. -->
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
 
   <xacro:macro name="imu" params="robot_name parent xyz rpy:='0 0 0' sim:=false">
 
     <link name="${robot_name}_imu_link">
         <visual>
-            <!-- mesh origin = board centre, PCB underside; chip at (0, 3, 2.15) mm -->
-            <origin xyz="0 -0.003 -0.00215" rpy="0 0 0"/>
+            <!-- mesh origin = board centre, PCB underside; chip at (0, 0, 2.15) mm -->
+            <origin xyz="0 0 -0.00215" rpy="0 0 0"/>
             <geometry>
                 <mesh filename="package://caretta_description/urdf/meshes/bno055.stl"/>
             </geometry>
@@ -26,18 +26,18 @@
     <link name="${robot_name}_imu_standoffs">
       <xacro:macro name="imu_standoff" params="x y">
         <visual>
-            <origin xyz="${x} ${y - 0.003} ${-0.00215 - 0.0025}" rpy="0 0 0"/>
+            <origin xyz="${x} ${y} ${-0.00215 - 0.0025}" rpy="0 0 0"/>
             <geometry>
                 <cylinder radius="0.0025" length="0.005"/>
             </geometry>
             <xacro:fs1_material name="fs1_brass"/>
         </visual>
       </xacro:macro>
-      <!-- mounting holes, 20 x 12 mm -->
-      <xacro:imu_standoff x="-0.010" y="-0.0036"/>
-      <xacro:imu_standoff x="0.010"  y="-0.0036"/>
-      <xacro:imu_standoff x="-0.010" y="0.0084"/>
-      <xacro:imu_standoff x="0.010"  y="0.0084"/>
+      <!-- mounting holes, 21.59 x 15.24 mm (Adafruit board file) -->
+      <xacro:imu_standoff x="-0.010795" y="-0.00762"/>
+      <xacro:imu_standoff x="0.010795"  y="-0.00762"/>
+      <xacro:imu_standoff x="-0.010795" y="0.00762"/>
+      <xacro:imu_standoff x="0.010795"  y="0.00762"/>
     </link>
 
     <joint name="${robot_name}_imu_standoffs_joint" type="fixed">

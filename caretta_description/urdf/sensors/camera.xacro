@@ -1,5 +1,5 @@
 <?xml version="1.0" ?>
-<!-- Raspberry Pi camera. Needs the Sensors system in the world. -->
+<!-- Raspberry Pi Camera Module 2; link origin = lens centre. Needs the Sensors system in the world. -->
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
 
   <xacro:macro name="camera" params="robot_name parent xyz rpy:='0 0 0' sim:=false">
@@ -29,6 +29,25 @@
         <origin xyz="${xyz}" rpy="${rpy}"/>
         <parent link="${parent}"/>
         <child link="${robot_name}_camera"/>
+    </joint>
+
+    <!-- 15-pin CSI flat cable to the Pi (visual only, from make_harness.py): down from the
+         camera connector, under the bracket, 45 deg fold, into the Pi CSI connector. Child of the camera
+         so it moves with it. -->
+    <link name="${robot_name}_camera_ffc">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://caretta_description/urdf/meshes/camera_ffc.stl"/>
+            </geometry>
+            <xacro:fs1_material name="fs1_wire_white"/>
+        </visual>
+    </link>
+
+    <joint name="${robot_name}_camera_ffc_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="${robot_name}_camera"/>
+        <child link="${robot_name}_camera_ffc"/>
     </joint>
 
     <!-- optical frame: frame_id of the images -->

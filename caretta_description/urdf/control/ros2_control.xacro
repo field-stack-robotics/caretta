@@ -1,11 +1,23 @@
 <?xml version="1.0" ?>
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
 
-  <xacro:macro name="caretta_ros2_control" params="robot_name controllers_file">
+  <!-- sim="true":  Gazebo plugin (gz_ros2_control), controllers loaded by the Gazebo plugin
+       sim="false": real robot, caretta_hardware talks to the ESP32 over a serial line;
+                    the controllers are loaded by ros2_control_node (see caretta_control) -->
+  <xacro:macro name="caretta_ros2_control"
+               params="robot_name sim controllers_file:='' serial_port:='/dev/ttyUSB0' baud_rate:=115200 counts_per_rev:=2540">
 
-    <ros2_control name="CarettaGazeboSystem" type="system">
+    <ros2_control name="CarettaSystem" type="system">
       <hardware>
-        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        <xacro:if value="${sim}">
+          <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        </xacro:if>
+        <xacro:unless value="${sim}">
+          <plugin>caretta_hardware/CarettaSystem</plugin>
+          <param name="port">${serial_port}</param>
+          <param name="baud_rate">${baud_rate}</param>
+          <param name="counts_per_rev">${counts_per_rev}</param>
+        </xacro:unless>
       </hardware>
 
       <xacro:macro name="caretta_wheel_interface" params="joint">
@@ -19,15 +31,18 @@
         </joint>
       </xacro:macro>
 
+      <!-- order matters for caretta_hardware: left first, then right (firmware order) -->
       <xacro:caretta_wheel_interface joint="${robot_name}_left_wheel"/>
       <xacro:caretta_wheel_interface joint="${robot_name}_right_wheel"/>
     </ros2_control>
 
-    <gazebo>
-      <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
-        <parameters>${controllers_file}</parameters>
-      </plugin>
-    </gazebo>
+    <xacro:if value="${sim}">
+      <gazebo>
+        <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+          <parameters>${controllers_file}</parameters>
+        </plugin>
+      </gazebo>
+    </xacro:if>
 
   </xacro:macro>
 

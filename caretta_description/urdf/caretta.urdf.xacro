@@ -6,6 +6,11 @@
   <!-- set by the launch file -->
   <xacro:arg name="controllers_file" default=""/>
   <xacro:arg name="gps" default="false"/>
+  <!-- real robot: ros2_control talks to the ESP32 motor board (caretta_hardware) -->
+  <xacro:arg name="use_hardware" default="false"/>
+  <xacro:arg name="serial_port" default="/dev/ttyUSB0"/>
+  <xacro:arg name="baud_rate" default="115200"/>
+  <xacro:arg name="counts_per_rev" default="2540"/>
 
   <xacro:include filename="$(find caretta_description)/urdf/caretta_materials.xacro"/>
   <xacro:include filename="$(find caretta_description)/urdf/sensors/lidar.xacro"/>
@@ -25,8 +30,9 @@
   <xacro:property name="wheel_radius" value="0.0345" />
   <xacro:property name="wheel_width" value="0.0248" />
   <xacro:property name="wheel_separation" value="0.2132" />
-  <!-- ASSUMED: measure the real motor -->
-  <xacro:property name="max_wheel_speed" value="18.0" />  <!-- rad/s -->
+  <!-- measured: 423 RPM = 44 rad/s no-load at 12 V (TT 1:48, ~2540 counts/rev).
+       36 rad/s = 350 RPM leaves headroom for load, battery sag and the speed PID -->
+  <xacro:property name="max_wheel_speed" value="36.0" />  <!-- rad/s -->
   <xacro:property name="wheel_effort" value="0.1" />       <!-- N*m -->
   <!-- chassis (all plates, boards, sensors) relative to the drawn meshes/numbers: the Yahboom bracket
        foot sits 15.75 mm below the axle, so the P01 top is at 34.5 - 15.75 = 18.75 mm (was 25.2) -->
@@ -328,9 +334,15 @@
 
   <xacro:caretta_body robot_name="caretta"/>
 
+  <xacro:include filename="$(find caretta_description)/urdf/control/ros2_control.xacro"/>
   <xacro:if value="$(arg use_gazebo)">
-    <xacro:include filename="$(find caretta_description)/urdf/control/ros2_control.xacro"/>
-    <xacro:caretta_ros2_control robot_name="caretta" controllers_file="$(arg controllers_file)"/>
+    <xacro:caretta_ros2_control robot_name="caretta" sim="true"
+                                controllers_file="$(arg controllers_file)"/>
+  </xacro:if>
+  <xacro:if value="$(arg use_hardware)">
+    <xacro:caretta_ros2_control robot_name="caretta" sim="false"
+                                serial_port="$(arg serial_port)" baud_rate="$(arg baud_rate)"
+                                counts_per_rev="$(arg counts_per_rev)"/>
   </xacro:if>
 
 </robot>

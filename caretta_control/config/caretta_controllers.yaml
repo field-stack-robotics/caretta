@@ -33,7 +33,7 @@ diff_drive_controller:
     # conservative limits for a small indoor robot.
     # They must fit the wheel speed limit (max_wheel_speed in caretta.urdf.xacro):
     #   linear max + angular max * wheel_separation / 2  <  max_wheel_speed * wheel_radius
-    #   0.3 + 2.0 * 0.2132 / 2 = 0.513 m/s (14.9 rad/s)  <  18.0 * 0.0345 = 0.621 m/s  (~18 % margin)
+    #   0.3 + 2.0 * 0.2132 / 2 = 0.513 m/s (14.9 rad/s)  <  36.0 * 0.0345 = 1.242 m/s  (~59 % margin)
     # Change one of these values -> check this line again.
     linear.x.has_velocity_limits: true
     linear.x.max_velocity: 0.3       # m/s

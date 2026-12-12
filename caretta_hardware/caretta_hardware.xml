@@ -1,0 +1,7 @@
+<library path="caretta_hardware">
+  <class name="caretta_hardware/CarettaSystem"
+         type="caretta_hardware::CarettaSystem"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>Caretta ESP32 motor board over a serial line (wheel velocity in, encoder ticks out)</description>
+  </class>
+</library>

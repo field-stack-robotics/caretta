@@ -57,6 +57,7 @@
         size_t bytes_received_{0};
         std::string last_line_;               // last complete line, shown in the warning
 
+        void set_raw_mode();                       // open port -> raw terminal modes, throws on error
         void send_line(const std::string &line); // write one command line to the ESP32
     };
 } // namespace caretta_hardware

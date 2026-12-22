@@ -79,10 +79,10 @@ struct Motor {
 
 // 0: left wheel (motor 1, L298N channel A), 1: right wheel (motor 2, channel B)
 Motor motors[2] = {
-  {4, 2, 15, 19, 18, 0, 1, -1, -1, 2548.0f, 0.04007f, 0.4229f, 0.00219f, 7.6f, 11.2f,
+  {4, 2, 15, 19, 18, 0, 1, +1, -1, 2548.0f, 0.04007f, 0.4229f, 0.00219f, 7.6f, 11.2f,
    M1_FF_PLUS, sizeof(M1_FF_PLUS) / sizeof(FfPoint), M1_FF_MINUS, sizeof(M1_FF_MINUS) / sizeof(FfPoint)},
-  // driveSign not checked yet: 'o 20 20' must turn the right wheel forward
-  {16, 17, 0, 32, 33, 2, 3, +1, -1, 2526.2f, 0.04084f, 0.4244f, 0.00221f, 8.0f, 9.2f,
+  // driveSign checked on the robot: + duty turns the wheel forward
+  {16, 17, 0, 32, 33, 2, 3, -1, -1, 2526.2f, 0.04084f, 0.4244f, 0.00221f, 8.0f, 9.2f,
    M2_FF_PLUS, sizeof(M2_FF_PLUS) / sizeof(FfPoint), M2_FF_MINUS, sizeof(M2_FF_MINUS) / sizeof(FfPoint)},
 };
 

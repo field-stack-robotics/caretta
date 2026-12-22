@@ -3,8 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <stdexcept>
 #include <string>
 #include <vector>
+
+#include <termios.h>
 
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
 #include "pluginlib/class_list_macros.hpp"
@@ -121,6 +124,28 @@ namespace caretta_hardware
         return CallbackReturn::SUCCESS;
     }
 
+    void CarettaSystem::set_raw_mode()
+    {
+        // LibSerial keeps the terminal modes the port already has. After a boot a USB serial port is
+        // in "cooked" mode (icanon, echo, icrnl, ixon): the kernel then echoes every byte back to the
+        // ESP32 and holds the data line by line, and no 'e' line ever reaches read(). Make it raw,
+        // the baud rate set above stays.
+        const int fd = serial_.GetFileDescriptor();
+        termios tty{};
+        if (tcgetattr(fd, &tty) != 0)
+        {
+            throw std::runtime_error("tcgetattr failed");
+        }
+        cfmakeraw(&tty);
+        tty.c_cflag |= (CLOCAL | CREAD); // ignore modem lines, enable the receiver
+        tty.c_cc[VMIN] = 0;              // read() never blocks the control loop
+        tty.c_cc[VTIME] = 0;
+        if (tcsetattr(fd, TCSANOW, &tty) != 0)
+        {
+            throw std::runtime_error("tcsetattr failed");
+        }
+    }
+
     CallbackReturn CarettaSystem::on_configure(const rclcpp_lifecycle::State & /*previous_state*/)
     {
         auto logger = rclcpp::get_logger("CarettaSystem");
@@ -137,6 +162,7 @@ namespace caretta_hardware
             // Opening the port resets the ESP32 (auto-reset circuit); its boot text is ignored by read()
             serial_.Open(port_);
             serial_.SetBaudRate(baud);
+            set_raw_mode();
         }
         catch (const std::exception &e)
         {

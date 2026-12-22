@@ -407,6 +407,35 @@ ros2 launch caretta_navigation_outdoor gps_navigation.launch.py use_sim_time:=tr
 
 Give a goal in the RViz **GpsGoal** panel (latitude, longitude) or with **2D Goal Pose**.
 
+### 5.4 Real robot
+
+> [!WARNING]
+> Work in progress. The real robot setup is still being developed and may change.
+
+Caretta with its Raspberry Pi, ESP32 motor board and LSLiDAR N10. The LiDAR driver (`lslidar_driver`) is not in this repo: build it in the same workspace.
+
+Start the robot (motors, LiDAR and EKF). Lift the wheels for the first runs:
+
+```bash
+source ~/caretta_ws/install/setup.bash
+ros2 launch caretta_bringup robot.launch.py
+```
+
+Open a new terminal and start SLAM:
+
+```bash
+source ~/caretta_ws/install/setup.bash
+ros2 launch caretta_navigation slam.launch.py rviz:=false
+```
+
+Open a new terminal and drive with the keyboard:
+
+```bash
+source ~/caretta_ws/install/setup.bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard \
+  --ros-args -r cmd_vel:=cmd_vel_teleop
+```
+
 ## 6. Reference
 
 ### 6.1 Workspace layout

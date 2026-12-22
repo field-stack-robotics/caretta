@@ -1,7 +1,10 @@
 #include <Arduino.h>
 #include <ESP32Encoder.h>
+#include <Wire.h>
+#include <Adafruit_INA219.h>
 
-// Caretta motor board: two TT gear motors on one L298N, Hall encoders, serial link to the Pi.
+// Caretta motor board: two TT gear motors on one L298N, Hall encoders, INA219 on the battery
+// line, serial link to the Pi.
 // Protocol (one line per message, see docs/serial_protocol.md):
 //   PC -> ESP32: v <left> <right>   wheel speed targets, rad/s, forward = +
 //                o <left> <right>   open loop duty in %, forward = + (tests only)
@@ -9,6 +12,7 @@
 //                z                  zero the encoder counts
 //                p                  raw encoder pin levels (wiring check)
 //   ESP32 -> PC: e <left> <right>   encoder counts, forward = +, every 20 ms
+//                b <volts> <mA>     battery voltage and current drawn, every 100 ms
 //                ready / ok / err / timeout lines (ignored by caretta_hardware)
 
 constexpr uint32_t SERIAL_BAUD = 115200;
@@ -38,6 +42,29 @@ constexpr float KICK_RATE = 40.0f;             // % per second added while still
 constexpr float KICK_MAX = 60.0f;              // %
 constexpr uint32_t DEBUG_REPORT_MS = 100;      // 'd' line rate
 constexpr float RAD_S_TO_RPM = 60.0f / (2.0f * PI);
+
+// INA219 (CJMCU-219, 0.1 ohm shunt) between the main switch and the power module, so it sees
+// everything the battery delivers past the switch: the motors, and the Pi when it runs from the
+// power module's 5 V. VIN+ on the battery side.
+constexpr int I2C_SDA = 26;
+constexpr int I2C_SCL = 27;
+constexpr uint8_t INA219_ADDR = 0x40;          // A0 / A1 open
+constexpr uint32_t I2C_FREQ_HZ = 400000;       // a battery read takes ~0.3 ms at 400 kHz
+constexpr uint16_t I2C_TIMEOUT_MS = 2;         // a stuck bus must not stall the speed loop
+constexpr uint32_t BATTERY_REPORT_MS = 100;    // 10 Hz 'b' line
+constexpr uint32_t INA_RETRY_MS = 2000;        // not found: look again this often
+// Config register: 32 V range, /8 gain (+-320 mV = +-3.2 A), shunt and bus each averaged over
+// 64 conversions (34 ms each, 68 ms per pair, so every 100 ms read is a fresh mean), continuous.
+// One 0.5 ms sample lands anywhere in the 1 kHz motor PWM period and jumps between 150 and
+// 500 mA at 30 % duty; the mean is steady. The library's calibration writes 1 sample, so this
+// goes on top of it.
+constexpr uint8_t INA219_REG_CONFIG_ADDR = 0x00;
+constexpr uint16_t INA219_CONFIG_AVG64 =
+    (1 << 13) |     // BRNG: 32 V
+    (0b11 << 11) |  // PG: /8, +-320 mV
+    (0b1110 << 7) | // BADC: 64 samples
+    (0b1110 << 3) | // SADC: 64 samples
+    0b111;          // MODE: shunt and bus, continuous
 
 struct FfPoint {
   float rpm;
@@ -106,6 +133,9 @@ MotorState state[2];
 Mode mode = Mode::Coast;   // at boot the motors coast until the first command
 uint32_t lastCmdMs = 0;
 bool debugReport = false;  // 'd' toggles a 10 Hz line with target, speed and duty
+
+Adafruit_INA219 ina219(INA219_ADDR);
+bool inaOk = false;        // INA219 answered; motor control runs without it either way
 
 // ---------- motor output ----------
 
@@ -221,6 +251,78 @@ void controlTick() {
   }
 }
 
+// ---------- battery ----------
+
+// Does anything answer at the INA219 address? A cheap check before every read, so a loose
+// cable shows up as "lost" instead of a stream of bogus values.
+bool inaPresent() {
+  Wire.beginTransmission(INA219_ADDR);
+  return Wire.endTransmission() == 0;
+}
+
+bool inaWriteConfig(uint16_t value) {
+  Wire.beginTransmission(INA219_ADDR);
+  Wire.write(INA219_REG_CONFIG_ADDR);
+  Wire.write((uint8_t)(value >> 8));
+  Wire.write((uint8_t)(value & 0xFF));
+  return Wire.endTransmission() == 0;
+}
+
+// Config register, or -1 if the read failed
+int32_t inaReadConfig() {
+  Wire.beginTransmission(INA219_ADDR);
+  Wire.write(INA219_REG_CONFIG_ADDR);
+  if (Wire.endTransmission() != 0) return -1;
+  if (Wire.requestFrom(INA219_ADDR, (uint8_t)2) != 2) return -1;
+  uint16_t hi = Wire.read();
+  return (hi << 8) | Wire.read();
+}
+
+// Finds the INA219 (again, after a dropout) and sends a 'b' line every BATTERY_REPORT_MS.
+void serviceBattery(uint32_t now) {
+  static bool started = false;      // ina219.begin() done once; it allocates, so not again
+  static bool warned = false;       // "not found" said once
+  static uint32_t lastTryMs = 0;
+  static uint32_t lastReportMs = 0;
+
+  if (!inaOk) {
+    if (lastTryMs != 0 && now - lastTryMs < INA_RETRY_MS) return;
+    lastTryMs = now == 0 ? 1 : now;
+    if (inaPresent()) {
+      if (!started) started = ina219.begin(&Wire);   // also writes the 32 V / 2 A calibration
+      else ina219.setCalibration_32V_2A();           // it lost it with its power
+      inaOk = started && inaWriteConfig(INA219_CONFIG_AVG64);
+    }
+    if (inaOk) {
+      Serial.println("ok ina219");
+      warned = false;
+    } else if (!warned) {
+      Serial.printf("err: ina219 not found at 0x%02X (SDA %d, SCL %d), retrying\n", INA219_ADDR, I2C_SDA, I2C_SCL);
+      warned = true;
+    }
+    return;
+  }
+
+  if (now - lastReportMs < BATTERY_REPORT_MS) return;
+  lastReportMs = now;
+  // The config read doubles as the presence check. A power glitch resets the INA219 to its
+  // single-sample default without it ever going missing: put the averaging back.
+  int32_t config = inaReadConfig();
+  if (config < 0) {
+    inaOk = false;
+    Serial.println("err: ina219 lost");
+    return;
+  }
+  if (config != INA219_CONFIG_AVG64) {
+    inaWriteConfig(INA219_CONFIG_AVG64);
+    Serial.printf("ok ina219 config restored (was 0x%04X)\n", (unsigned)config);
+  }
+  // Bus voltage is read on VIN- (load side); adding the shunt drop gives the battery side
+  float volts = ina219.getBusVoltage_V() + ina219.getShuntVoltage_mV() / 1000.0f;
+  float mA = ina219.getCurrent_mA();   // + = drawn from the battery
+  Serial.printf("b %.3f %.1f\n", volts, mA);
+}
+
 // ---------- commands ----------
 
 void resetControl() {
@@ -310,6 +412,8 @@ void setup() {
     encoders[i].setFilter(250);                   // ignore glitches shorter than ~3 us
     encoders[i].clearCount();
   }
+  Wire.begin(I2C_SDA, I2C_SCL, I2C_FREQ_HZ);
+  Wire.setTimeOut(I2C_TIMEOUT_MS);
   Serial.println("ready: v <left> <right> (rad/s), o <left> <right> (%), s (stop), z (zero), p (pins), d (debug)");
 }
 
@@ -351,6 +455,8 @@ void loop() {
                   motors[1].driveSign * state[1].targetRpm, motors[1].driveSign * state[1].speedRpm,
                   motors[1].driveSign * state[1].duty, state[1].stuck ? 1 : 0);
   }
+
+  serviceBattery(now);
 
   static uint32_t lastReportMs = 0;
   if (now - lastReportMs >= ENC_REPORT_MS) {

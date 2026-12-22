@@ -25,8 +25,17 @@ At power-up the motors coast until the first command.
 | Message | Meaning |
 |---|---|
 | `e <left> <right>` | Encoder counts since boot or `z`, forward = +, every 20 ms (50 Hz). About 2540 counts per wheel turn |
+| `b <volts> <mA>` | Battery voltage (V, at the battery side of the shunt) and current drawn by the whole robot (mA, + = discharging), from the INA219, every 100 ms (10 Hz). Missing while the INA219 does not answer |
 | `ready ...`, `ok ...`, `err ...`, `timeout ...`, `pins ...`, `d ...` | Information for a human; `caretta_hardware` ignores every line that is not `e` |
 
 Opening the port resets the ESP32 (auto-reset circuit on the NodeMCU board), so the counts
 start again from 0 and the boot text comes first. `caretta_hardware` takes the first `e` line
 after activation as position zero.
+
+## INA219
+
+CJMCU-219 on the ESP32 I2C bus: SDA = GPIO26, SCL = GPIO27, VCC = 3V3, address 0x40, 400 kHz.
+0.1 Ω shunt, so ±3.2 A at most. It sits between the main switch and the power module, so it
+measures everything: motors, Pi and the ESP32. If it does not answer at boot the board prints
+`err: ina219 not found ...` once, keeps driving the motors and looks again every 2 s;
+`ok ina219` when it is found.

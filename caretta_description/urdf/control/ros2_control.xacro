@@ -17,6 +17,11 @@
           <param name="port">${serial_port}</param>
           <param name="baud_rate">${baud_rate}</param>
           <param name="counts_per_rev">${counts_per_rev}</param>
+          <!-- INA219 on the ESP32 -> sensor_msgs/BatteryState (3S LiPo 2200 mAh, battery.xacro) -->
+          <param name="battery_topic">battery_state</param>
+          <param name="battery_frame_id">${robot_name}_battery</param>
+          <param name="battery_capacity">2.2</param>
+          <param name="battery_cells">3</param>
         </xacro:unless>
       </hardware>
 

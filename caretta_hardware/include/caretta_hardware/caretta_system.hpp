@@ -10,8 +10,11 @@
 #include "hardware_interface/system_interface.hpp"
 #include "hardware_interface/types/hardware_interface_return_values.hpp"
 #include "rclcpp/macros.hpp"
+#include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/node_interfaces/lifecycle_node_interface.hpp"
 #include "rclcpp_lifecycle/state.hpp"
+#include "realtime_tools/realtime_publisher.hpp"
+#include "sensor_msgs/msg/battery_state.hpp"
     namespace caretta_hardware
 {
     using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
@@ -57,8 +60,29 @@
         size_t bytes_received_{0};
         std::string last_line_;               // last complete line, shown in the warning
 
+        // Battery: the INA219 on the ESP32 sends 'b <volts> <mA>' at 10 Hz; published as
+        // sensor_msgs/BatteryState from its own small node (Humble hardware components have none)
+        std::string battery_topic_{"battery_state"};
+        std::string battery_frame_id_;
+        double battery_capacity_ah_{2.2};
+        int battery_cells_{3};
+        rclcpp::Node::SharedPtr battery_node_;   // declared before the publisher: destroyed after it
+        std::shared_ptr<realtime_tools::RealtimePublisher<sensor_msgs::msg::BatteryState>> battery_pub_;
+        bool have_battery_{false};               // got a 'b' line since activation?
+        rclcpp::Time last_b_time_;               // time of the newest 'b' line
+        rclcpp::Time last_stale_pub_time_;       // "not present" messages go out at 1 Hz
+        bool warned_battery_silent_{false};
+        bool warned_battery_low_{false};
+        // State of charge: coulomb counting, started from the resting voltage and pulled back to
+        // it while the robot draws little current
+        bool soc_valid_{false};
+        double charge_ah_{0.0};
+        double rest_s_{0.0};                     // how long the current has stayed low
+
         void set_raw_mode();                       // open port -> raw terminal modes, throws on error
         void send_line(const std::string &line); // write one command line to the ESP32
+        void update_battery(const rclcpp::Time &time, double volts, double amps);
+        void publish_battery_absent(const rclcpp::Time &time);
     };
 } // namespace caretta_hardware
 

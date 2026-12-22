@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -41,6 +42,49 @@ namespace caretta_hardware
         default:
             return false;
         }
+    }
+
+    // ---- battery ----
+    constexpr double BATTERY_TIMEOUT_S = 1.0;     // no 'b' line this long: battery data missing
+    constexpr double BATTERY_ABSENT_CELL_V = 2.5; // below this per cell nothing is plugged in
+                                                  // (the INA219 runs from the ESP32's 3V3 and reads ~0 V)
+    constexpr double PACK_RESISTANCE_OHM = 0.05;  // 3S 2200 mAh 35C pack + leads, for the sag under load
+    constexpr double REST_CURRENT_A = 0.15;       // below this the voltage is close to the resting voltage
+    constexpr double REST_SETTLE_S = 10.0;        // ... once it has stayed low this long
+    constexpr double REST_PULL_TAU_S = 60.0;      // then the charge moves towards it with this time constant
+    constexpr double LOW_CELL_V = 3.5;            // warn below this (resting, per cell), again once above
+    constexpr double LOW_CELL_CLEAR_V = 3.6;
+    constexpr double MAX_INTEGRATION_DT_S = 1.0;  // a longer gap is not integrated
+    constexpr double SOC_RESET_GAP_S = 30.0;      // no data this long: the charge is estimated afresh
+
+    // Resting voltage per cell -> state of charge, typical LiPo curve
+    struct OcvPoint
+    {
+        double volts;
+        double soc;
+    };
+    constexpr OcvPoint LIPO_OCV[] = {
+        {3.27, 0.00}, {3.61, 0.05}, {3.69, 0.10}, {3.71, 0.15}, {3.73, 0.20}, {3.75, 0.25},
+        {3.77, 0.30}, {3.79, 0.35}, {3.80, 0.40}, {3.82, 0.45}, {3.84, 0.50}, {3.85, 0.55},
+        {3.87, 0.60}, {3.91, 0.65}, {3.95, 0.70}, {3.98, 0.75}, {4.02, 0.80}, {4.08, 0.85},
+        {4.11, 0.90}, {4.15, 0.95}, {4.20, 1.00}};
+
+    double lipo_soc(double cell_volts)
+    {
+        constexpr size_t n = sizeof(LIPO_OCV) / sizeof(LIPO_OCV[0]);
+        if (cell_volts <= LIPO_OCV[0].volts)
+        {
+            return 0.0;
+        }
+        for (size_t k = 1; k < n; k++)
+        {
+            if (cell_volts <= LIPO_OCV[k].volts)
+            {
+                const double f = (cell_volts - LIPO_OCV[k - 1].volts) / (LIPO_OCV[k].volts - LIPO_OCV[k - 1].volts);
+                return LIPO_OCV[k - 1].soc + f * (LIPO_OCV[k].soc - LIPO_OCV[k - 1].soc);
+            }
+        }
+        return 1.0;
     }
     } // namespace
 
@@ -120,7 +164,52 @@ namespace caretta_hardware
         state_position_.resize(info_.joints.size(), 0.0);
         state_velocity_.resize(info_.joints.size(), 0.0);
 
-        RCLCPP_INFO(logger, "port %s, %d baud, %.1f counts/rev", port_.c_str(), baud_rate_, counts_per_rev_);
+        // 7. Optional battery parameters
+        try
+        {
+            if ((it = params.find("battery_topic")) != params.end())
+                battery_topic_ = it->second;
+            if ((it = params.find("battery_frame_id")) != params.end())
+                battery_frame_id_ = it->second;
+            if ((it = params.find("battery_capacity")) != params.end())
+                battery_capacity_ah_ = std::stod(it->second);
+            if ((it = params.find("battery_cells")) != params.end())
+                battery_cells_ = std::stoi(it->second);
+        }
+        catch (const std::exception &e)
+        {
+            RCLCPP_FATAL(logger, "Bad battery parameter '%s': %s", it->second.c_str(), e.what());
+            return CallbackReturn::ERROR;
+        }
+        if (battery_capacity_ah_ <= 0.0 || battery_cells_ < 1)
+        {
+            RCLCPP_FATAL(logger, "battery_capacity must be > 0 and battery_cells >= 1");
+            return CallbackReturn::ERROR;
+        }
+
+        // 8. Battery publisher on its own node. No global arguments: the remaps and parameter
+        // files given to ros2_control_node are not meant for it (a __node remap would rename it)
+        // Reliable (the default QoS), so Nav2's IsBatteryLow condition, which subscribes reliable,
+        // gets it too.
+        std::string battery_topic_name;
+        try
+        {
+            battery_node_ = std::make_shared<rclcpp::Node>(
+                "caretta_battery",
+                rclcpp::NodeOptions().use_global_arguments(false).start_parameter_services(false));
+            auto publisher = battery_node_->create_publisher<sensor_msgs::msg::BatteryState>(battery_topic_, 10);
+            battery_topic_name = publisher->get_topic_name();
+            battery_pub_ = std::make_shared<realtime_tools::RealtimePublisher<sensor_msgs::msg::BatteryState>>(publisher);
+        }
+        catch (const std::exception &e)
+        {
+            RCLCPP_FATAL(logger, "Cannot create the battery publisher: %s", e.what());
+            return CallbackReturn::ERROR;
+        }
+
+        RCLCPP_INFO(logger, "port %s, %d baud, %.1f counts/rev; battery %dS %.2f Ah on %s",
+                    port_.c_str(), baud_rate_, counts_per_rev_, battery_cells_, battery_capacity_ah_,
+                    battery_topic_name.c_str());
         return CallbackReturn::SUCCESS;
     }
 
@@ -234,6 +323,11 @@ namespace caretta_hardware
         first_read_ = true;
         bytes_received_ = 0;
         last_line_.clear();
+        have_battery_ = false;
+        warned_battery_silent_ = false;
+        warned_battery_low_ = false;
+        soc_valid_ = false; // the battery may have been swapped while inactive
+        rest_s_ = 0.0;
 
         try
         {
@@ -289,9 +383,11 @@ namespace caretta_hardware
             return hardware_interface::return_type::ERROR;
         }
 
-        // 2. Split complete lines, keep the newest 'e' line; a partial line stays in rx_buffer_
+        // 2. Split complete lines, keep the newest 'e' and 'b' line; a partial line stays in rx_buffer_
         bool got_e = false;
         long long ticks[2] = {0, 0};
+        bool got_b = false;
+        double battery_volts = 0.0, battery_ma = 0.0;
         size_t nl;
         while ((nl = rx_buffer_.find('\n')) != std::string::npos)
         {
@@ -306,6 +402,16 @@ namespace caretta_hardware
                 ticks[1] = r;
                 got_e = true;
             }
+            else
+            {
+                double v = 0.0, ma = 0.0;
+                if (std::sscanf(line.c_str(), "b %lf %lf", &v, &ma) == 2 && std::isfinite(v) && std::isfinite(ma))
+                {
+                    battery_volts = v;
+                    battery_ma = ma;
+                    got_b = true;
+                }
+            }
             // anything else (ok ..., ready ..., boot text, garbage) is ignored
         }
         if (rx_buffer_.size() > 256)
@@ -318,7 +424,28 @@ namespace caretta_hardware
         {
             first_read_ = false;
             first_read_time_ = time;
+            last_b_time_ = time;         // same clock as 'time' from here on, so the
+            last_stale_pub_time_ = time; // differences below never mix clock types
         }
+
+        // Battery first: it does not depend on the encoder data below
+        if (got_b)
+        {
+            update_battery(time, battery_volts, battery_ma / 1000.0);
+        }
+        else if ((time - last_b_time_).seconds() > (have_battery_ ? BATTERY_TIMEOUT_S : 2.0))
+        {
+            if (!warned_battery_silent_)
+            {
+                if (have_battery_)
+                    RCLCPP_WARN(logger, "No battery data for %.1f s (INA219 lost?)", BATTERY_TIMEOUT_S);
+                else
+                    RCLCPP_WARN(logger, "No 'b' line 2 s after activation: INA219 not found, or old firmware");
+                warned_battery_silent_ = true;
+            }
+            publish_battery_absent(time);
+        }
+
         if (!got_e)
         {
             if (!have_ticks_ && !warned_silent_ && (time - first_read_time_).seconds() > 2.0)
@@ -364,6 +491,132 @@ namespace caretta_hardware
         last_e_time_ = time;
 
         return hardware_interface::return_type::OK;
+    }
+
+    // One 'b' line: volts at the battery, amps drawn (+ = discharging)
+    void CarettaSystem::update_battery(const rclcpp::Time &time, double volts, double amps)
+    {
+        auto logger = rclcpp::get_logger("CarettaSystem");
+        const double gap = have_battery_ ? (time - last_b_time_).seconds() : 0.0;
+        const double dt = std::min(gap, MAX_INTEGRATION_DT_S);
+        if (gap > SOC_RESET_GAP_S)
+        {
+            soc_valid_ = false; // gone long enough for a battery swap: start again from the voltage
+        }
+        last_b_time_ = time;
+        have_battery_ = true;
+        if (warned_battery_silent_)
+        {
+            RCLCPP_INFO(logger, "Battery data back");
+            warned_battery_silent_ = false;
+        }
+
+        const double cells = static_cast<double>(battery_cells_);
+        const bool present = volts >= BATTERY_ABSENT_CELL_V * cells;
+        // what the voltage would be without the load, from the sag across the pack resistance
+        const double rest_cell_v = (volts + std::max(amps, 0.0) * PACK_RESISTANCE_OHM) / cells;
+
+        if (!present)
+        {
+            soc_valid_ = false; // start again from the voltage of the next battery
+            rest_s_ = 0.0;
+        }
+        else if (!soc_valid_)
+        {
+            charge_ah_ = lipo_soc(rest_cell_v) * battery_capacity_ah_;
+            soc_valid_ = true;
+            rest_s_ = 0.0;
+        }
+        else
+        {
+            // Coulomb counting; while the current stays low the resting voltage is a good measure
+            // too, so the count is pulled towards it slowly and its drift does not build up
+            charge_ah_ -= amps * dt / 3600.0;
+            rest_s_ = amps < REST_CURRENT_A ? rest_s_ + dt : 0.0;
+            if (rest_s_ >= REST_SETTLE_S)
+            {
+                const double target = lipo_soc(rest_cell_v) * battery_capacity_ah_;
+                charge_ah_ += (target - charge_ah_) * std::min(1.0, dt / REST_PULL_TAU_S);
+            }
+            charge_ah_ = std::clamp(charge_ah_, 0.0, battery_capacity_ah_);
+        }
+
+        if (present && !warned_battery_low_ && rest_cell_v < LOW_CELL_V)
+        {
+            RCLCPP_WARN(logger, "Battery low: %.2f V (%.2f V per cell), charge it", volts, volts / cells);
+            warned_battery_low_ = true;
+        }
+        else if (warned_battery_low_ && rest_cell_v > LOW_CELL_CLEAR_V)
+        {
+            warned_battery_low_ = false;
+        }
+
+        if (!battery_pub_->trylock())
+        {
+            return; // the previous message is still going out; the next line comes in 100 ms
+        }
+        using sensor_msgs::msg::BatteryState;
+        auto &msg = battery_pub_->msg_;
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        msg.header.stamp = time;
+        msg.header.frame_id = battery_frame_id_;
+        msg.voltage = static_cast<float>(volts);
+        msg.temperature = nan;
+        msg.current = static_cast<float>(-amps); // BatteryState: negative while discharging
+        msg.charge = present && soc_valid_ ? static_cast<float>(charge_ah_) : nan;
+        msg.capacity = static_cast<float>(battery_capacity_ah_);
+        msg.design_capacity = static_cast<float>(battery_capacity_ah_);
+        msg.percentage = present && soc_valid_ ? static_cast<float>(charge_ah_ / battery_capacity_ah_) : nan;
+        if (amps > 0.02)
+            msg.power_supply_status = BatteryState::POWER_SUPPLY_STATUS_DISCHARGING;
+        else if (amps < -0.02)
+            msg.power_supply_status = BatteryState::POWER_SUPPLY_STATUS_CHARGING;
+        else
+            msg.power_supply_status = BatteryState::POWER_SUPPLY_STATUS_NOT_CHARGING;
+        if (!present)
+            msg.power_supply_health = BatteryState::POWER_SUPPLY_HEALTH_UNKNOWN;
+        else if (volts / cells > 4.25)
+            msg.power_supply_health = BatteryState::POWER_SUPPLY_HEALTH_OVERVOLTAGE;
+        else if (rest_cell_v < 3.0)
+            msg.power_supply_health = BatteryState::POWER_SUPPLY_HEALTH_DEAD;
+        else
+            msg.power_supply_health = BatteryState::POWER_SUPPLY_HEALTH_GOOD;
+        msg.power_supply_technology = BatteryState::POWER_SUPPLY_TECHNOLOGY_LIPO;
+        msg.present = present;
+        // only the pack voltage is measured, not the single cells
+        msg.cell_voltage.assign(battery_cells_, nan);
+        msg.cell_temperature.assign(battery_cells_, nan);
+        msg.location = "";
+        msg.serial_number = "";
+        battery_pub_->unlockAndPublish();
+    }
+
+    // No battery data (INA219 missing or lost): say so once a second instead of going quiet
+    void CarettaSystem::publish_battery_absent(const rclcpp::Time &time)
+    {
+        if ((time - last_stale_pub_time_).seconds() < 1.0 || !battery_pub_->trylock())
+        {
+            return;
+        }
+        last_stale_pub_time_ = time;
+        using sensor_msgs::msg::BatteryState;
+        auto &msg = battery_pub_->msg_;
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        msg = BatteryState();
+        msg.header.stamp = time;
+        msg.header.frame_id = battery_frame_id_;
+        msg.voltage = nan;
+        msg.temperature = nan;
+        msg.current = nan;
+        msg.charge = nan;
+        msg.capacity = static_cast<float>(battery_capacity_ah_);
+        msg.design_capacity = static_cast<float>(battery_capacity_ah_);
+        msg.percentage = nan;
+        msg.power_supply_status = BatteryState::POWER_SUPPLY_STATUS_UNKNOWN;
+        msg.power_supply_health = BatteryState::POWER_SUPPLY_HEALTH_UNKNOWN;
+        msg.power_supply_technology = BatteryState::POWER_SUPPLY_TECHNOLOGY_LIPO;
+        msg.present = false;
+        battery_pub_->unlockAndPublish();
     }
 
     hardware_interface::return_type CarettaSystem::write(const rclcpp::Time & /*time*/,

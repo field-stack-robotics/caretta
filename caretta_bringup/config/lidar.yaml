@@ -1,0 +1,26 @@
+# LSLiDAR N10 driver (lslidar_driver, N10_V1.0 branch of github.com/Lslidar/Lslidar_ROS2_driver).
+# Used by launch/robot.launch.py in place of the driver's own params/lsx10.yaml.
+# The serial port is the launch argument lidar_port (it differs on every machine).
+/lslidar_driver_node:
+  ros__parameters:
+    lidar_name: N10                  # M10 M10_P M10_PLUS M10_GPS N10 L10 N10_P
+    interface_selection: serial      # serial (USB) or net (Ethernet)
+    frame_id: caretta_laser          # LiDAR frame in caretta_description (sensors/lidar.xacro)
+    scan_topic: /scan_raw            # raw scans; scan_resampler gives /scan a fixed size
+    pubScan: true
+    pubPointCloud2: false
+    pointcloud_topic: /lslidar_point_cloud
+    min_range: 0.0
+    max_range: 200.0
+    angle_disable_min: 0.0           # no angle cropping
+    angle_disable_max: 0.0
+    compensation: false              # M10 angle compensation only
+    high_reflection: false           # M10_P only
+    use_gps_ts: false
+    # Ethernet only (interface_selection: net), unused over USB
+    group_ip: 224.1.1.2
+    add_multicast: false
+    device_ip: 192.168.1.200
+    device_ip_difop: 192.168.1.102
+    msop_port: 2368
+    difop_port: 2369

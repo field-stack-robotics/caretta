@@ -421,6 +421,8 @@ source ~/caretta_ws/install/setup.bash
 ros2 launch caretta_bringup robot.launch.py
 ```
 
+The LiDAR settings are in `caretta_bringup/config/lidar.yaml`. If the LiDAR is not on `/dev/ttyACM0`, give its port: `lidar_port:=/dev/serial/by-id/usb-1a86_...`.
+
 Open a new terminal and start SLAM:
 
 ```bash

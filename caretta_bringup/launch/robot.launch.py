@@ -3,11 +3,11 @@
   ros2 launch caretta_bringup robot.launch.py
   ros2 launch caretta_bringup robot.launch.py serial_port:=/dev/ttyUSB1   (ESP32 on another port)
   ros2 launch caretta_bringup robot.launch.py lidar:=false               (no LiDAR)
+  ros2 launch caretta_bringup robot.launch.py lidar_port:=/dev/serial/by-id/usb-1a86_...   (LiDAR port)
 
 Starts:
   caretta_control/hardware.launch.py           robot_state_publisher, ros2_control (ESP32), controllers, twist_mux
-  lslidar_driver_node                          LSLiDAR N10 -> /scan_raw (port and frame_id in the driver's
-                                               params/lsx10.yaml; frame_id must be caretta_laser)
+  lslidar_driver_node                          LSLiDAR N10 -> /scan_raw (settings in config/lidar.yaml)
   scan_resampler                               /scan_raw -> /scan with a fixed number of readings (slam_toolbox
                                                rejects scans whose size changes, and the N10's size does)
   caretta_localization/localization.launch.py  EKF -> TF odom -> caretta_base_footprint
@@ -33,7 +33,7 @@ def generate_launch_description():
     localization_launch = os.path.join(
         get_package_share_directory('caretta_localization'), 'launch', 'localization.launch.py')
     lidar_params = os.path.join(
-        get_package_share_directory('lslidar_driver'), 'params', 'lsx10.yaml')
+        get_package_share_directory('caretta_bringup'), 'config', 'lidar.yaml')
 
     # motors: ESP32 over serial, controllers, twist_mux
     hardware = IncludeLaunchDescription(
@@ -42,7 +42,7 @@ def generate_launch_description():
     )
 
     # LiDAR: the driver publishes the raw scans, the resampler gives them a fixed size on /scan.
-    # name must match the top key in the driver's params file, or it runs with its defaults
+    # name must match the top key in config/lidar.yaml, or the driver runs with its defaults
     lidar = GroupAction(
         condition=IfCondition(LaunchConfiguration('lidar')),
         actions=[
@@ -50,7 +50,7 @@ def generate_launch_description():
                 package='lslidar_driver',
                 executable='lslidar_driver_node',
                 name='lslidar_driver_node',
-                parameters=[lidar_params, {'scan_topic': '/scan_raw'}],
+                parameters=[lidar_params, {'serial_port_': LaunchConfiguration('lidar_port')}],
                 output='screen',
             ),
             Node(
@@ -74,6 +74,9 @@ def generate_launch_description():
         DeclareLaunchArgument('serial_port', default_value='/dev/ttyUSB0',
                               description='serial port of the ESP32 motor board'),
         DeclareLaunchArgument('lidar', default_value='true', description='start the LiDAR'),
+        DeclareLaunchArgument('lidar_port', default_value='/dev/ttyACM0',
+                              description='serial port of the LiDAR; /dev/serial/by-id/... does not '
+                                          'change with the plug order'),
         DeclareLaunchArgument('scan_readings', default_value='360',
                               description='readings per /scan after resampling (below the ~447 the N10 gives per turn)'),
         hardware,

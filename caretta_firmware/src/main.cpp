@@ -187,7 +187,12 @@ float speedControl(const Motor& m, MotorState& s) {
   float along = s.targetRpm > 0 ? s.speedRpm : -s.speedRpm;
   float freeLimit = fminf(FREE_RPM, fabsf(s.targetRpm) / 2);
   s.stillMs = along < STILL_RPM ? s.stillMs + CONTROL_PERIOD_US / 1000 : 0;
-  if (s.stuck && along >= freeLimit) s.stuck = false;
+  if (s.stuck && along >= freeLimit) {
+    s.stuck = false;
+    // bumpless: the PI starts from the duty that got the wheel moving, so it does not drop
+    // back to the wheels-in-the-air feedforward and stall again (turning in place on the floor)
+    s.integralV = s.duty / 100.0f * SUPPLY_V - ffV;
+  }
   else if (!s.stuck && s.stillMs >= STILL_MS) s.stuck = true;
 
   if (s.stuck) {

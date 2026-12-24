@@ -106,7 +106,7 @@ controller_server:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
       xy_goal_tolerance: 0.15            # m, "arrived" within 15 cm
-      yaw_goal_tolerance: 0.25
+      yaw_goal_tolerance: 0.5             # rad (~29 deg): coarse, small final turns stall the motors
     # Regulated Pure Pursuit: chases a point on the path, slows down in curves and near obstacles
     FollowPath:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
@@ -116,10 +116,10 @@ controller_server:
       max_lookahead_dist: 0.7
       lookahead_time: 1.5
       use_velocity_scaled_lookahead_dist: false
-      rotate_to_heading_angular_vel: 1.0 # rad/s, turn in place toward the path first
+      rotate_to_heading_angular_vel: 1.6 # rad/s, turn in place toward the path first (1.0 stalled on the floor)
       use_rotate_to_heading: true
-      rotate_to_heading_min_angle: 0.785 # rad (45 deg): turn in place if the path is more off than this
-      max_angular_accel: 2.0
+      rotate_to_heading_min_angle: 1.2   # rad (~69 deg): turn in place only if the path is more off; arcs need less torque
+      max_angular_accel: 12.0            # RPP limits each command to measured + accel*dt: 3.0 gave 0.15 rad/s from rest and the wheels stalled; velocity_smoother still ramps at 3.0
       allow_reversing: false
       min_approach_linear_velocity: 0.1  # slow down near the goal (0.05 crawled: progress checker failed)
       approach_velocity_scaling_dist: 0.4
@@ -271,10 +271,10 @@ velocity_smoother:
     smoothing_frequency: 20.0
     scale_velocities: False
     feedback: "OPEN_LOOP"
-    max_velocity: [0.22, 0.0, 1.0]
-    min_velocity: [-0.22, 0.0, -1.0]
-    max_accel: [1.0, 0.0, 2.0]       # below diff_drive limits (1.0 m/s^2, 4.0 rad/s^2)
-    max_decel: [-1.0, 0.0, -2.0]
+    max_velocity: [0.22, 0.0, 1.6]
+    min_velocity: [-0.22, 0.0, -1.6]
+    max_accel: [1.0, 0.0, 3.0]       # below diff_drive limits (1.0 m/s^2, 4.0 rad/s^2)
+    max_decel: [-1.0, 0.0, -3.0]
     odom_topic: "odometry/filtered"
     odom_duration: 0.1
     deadband_velocity: [0.0, 0.0, 0.0]
